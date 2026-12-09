@@ -5,6 +5,7 @@ import {
   type EmployeePosition,
 } from "@/lib/employee-positions";
 import { Employee } from "@/models/Employee";
+import { SalaryTransaction } from "@/models/SalaryTransaction";
 import { User } from "@/models/User";
 import type { EmployeeItem, EmployeesListResponse } from "@/types/employee";
 
@@ -152,13 +153,30 @@ export async function findEmployeeConflict(params: {
   return null;
 }
 
+function getCurrentMonth(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
 export async function queryEmployees({
   page = 1,
   pageSize = 10,
   position = "all",
   search = "",
-}: EmployeesQueryInput): Promise<EmployeesListResponse> {
+  month,
+}: {
+  page?: number;
+  pageSize?: number;
+  position?: string;
+  search?: string;
+  month?: string;
+}): Promise<EmployeesListResponse> {
   await connectDB();
+
+  const targetMonth =
+    month && /^\d{4}-\d{2}$/.test(month) ? month : getCurrentMonth();
 
   const filter: Record<string, unknown> = {};
 
@@ -178,21 +196,82 @@ export async function queryEmployees({
 
   const skip = (page - 1) * pageSize;
 
-  const [docs, total, totalEmployees, activeCount, managerCount] =
-    await Promise.all([
-      Employee.find(filter)
-        .sort({ joinedAt: -1, createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize)
-        .lean(),
-      Employee.countDocuments(filter),
-      Employee.countDocuments({}),
-      Employee.countDocuments({ isActive: true }),
-      Employee.countDocuments({ position: "quan_ly" }),
-    ]);
+  const [
+    docs,
+    total,
+    totalEmployees,
+    activeCount,
+    managerCount,
+    salaryAgg,
+    allEmployeesSalary,
+  ] = await Promise.all([
+    Employee.find(filter)
+      .sort({ joinedAt: -1, createdAt: -1 })
+      .skip(skip)
+      .limit(pageSize)
+      .lean(),
+    Employee.countDocuments(filter),
+    Employee.countDocuments({}),
+    Employee.countDocuments({ isActive: true }),
+    Employee.countDocuments({ position: "quan_ly" }),
+    SalaryTransaction.aggregate<{
+      _id: { employeeId: unknown; type: "payment" | "advance" };
+      total: number;
+    }>([
+      {
+        $group: {
+          _id: { employeeId: "$employeeId", type: "$type" },
+          total: { $sum: "$amount" },
+        },
+      },
+    ]),
+    Employee.find({}, { baseSalary: 1 }).lean(),
+  ]);
+
+  const paidMap = new Map<string, number>();
+  const advanceMap = new Map<string, number>();
+
+  for (const row of salaryAgg) {
+    const empId = String(row._id.employeeId);
+    if (row._id.type === "payment") {
+      paidMap.set(empId, row.total);
+    } else if (row._id.type === "advance") {
+      advanceMap.set(empId, row.total);
+    }
+  }
+
+  let totalBaseSalary = 0;
+  let totalPaidAmount = 0;
+  let totalAdvanceAmount = 0;
+  let totalRemainingSalary = 0;
+
+  for (const emp of allEmployeesSalary) {
+    const empId = emp._id.toString();
+    const base = emp.baseSalary ?? 0;
+    const paid = paidMap.get(empId) ?? 0;
+    const adv = advanceMap.get(empId) ?? 0;
+    totalBaseSalary += base;
+    totalPaidAmount += paid;
+    totalAdvanceAmount += adv;
+    totalRemainingSalary += base - paid - adv;
+  }
+
+  const items = docs.map((doc) => {
+    const serialized = serializeEmployee(doc);
+    const paidAmount = paidMap.get(serialized.id) ?? 0;
+    const advanceAmount = advanceMap.get(serialized.id) ?? 0;
+    const remainingSalary =
+      serialized.baseSalary - paidAmount - advanceAmount;
+    return {
+      ...serialized,
+      paidAmount,
+      advanceAmount,
+      remainingSalary,
+    };
+  });
 
   return {
-    items: docs.map(serializeEmployee),
+    items,
     total,
     page,
     pageSize,
@@ -200,6 +279,10 @@ export async function queryEmployees({
       totalEmployees,
       activeCount,
       managerCount,
+      totalBaseSalary,
+      totalPaidAmount,
+      totalAdvanceAmount,
+      totalRemainingSalary,
     },
   };
 }

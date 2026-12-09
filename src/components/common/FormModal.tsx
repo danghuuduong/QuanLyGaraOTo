@@ -48,7 +48,7 @@ export function FormModal({
     <Modal
       open={open}
       onCancel={loading ? undefined : onCancel}
-      maskClosable={!loading}
+      mask={{ closable: !loading }}
       closable={!loading}
       width={width}
       centered

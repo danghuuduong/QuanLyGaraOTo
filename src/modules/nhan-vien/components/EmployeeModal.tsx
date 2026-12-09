@@ -151,9 +151,9 @@ export function EmployeeModal({
 
       message.success(
         payload.message ||
-          (isEdit
-            ? "Cập nhật nhân viên thành công"
-            : "Thêm nhân viên thành công")
+        (isEdit
+          ? "Cập nhật nhân viên thành công"
+          : "Thêm nhân viên thành công")
       );
       onClose();
       onSuccess();
@@ -191,7 +191,7 @@ export function EmployeeModal({
         requiredMark={false}
         disabled={submitting}
       >
-        <div className="mb-4 flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 sm:flex-row sm:items-center">
+        {/* <div className="mb-4 flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 sm:flex-row sm:items-center">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5E7EB] bg-[#FEEFE6] text-base font-semibold text-[#F25C05]">
             <span>NV</span>
           </div>
@@ -233,7 +233,7 @@ export function EmployeeModal({
               />
             </Form.Item>
           </div>
-        </div>
+        </div> */}
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
@@ -380,19 +380,19 @@ export function EmployeeModal({
             rules={
               isEdit
                 ? [
-                    {
-                      validator: (_rule, val: string | undefined) => {
-                        if (!val || val.length >= 6) return Promise.resolve();
-                        return Promise.reject(
-                          new Error("Mật khẩu mới tối thiểu 6 ký tự")
-                        );
-                      },
+                  {
+                    validator: (_rule, val: string | undefined) => {
+                      if (!val || val.length >= 6) return Promise.resolve();
+                      return Promise.reject(
+                        new Error("Mật khẩu mới tối thiểu 6 ký tự")
+                      );
                     },
-                  ]
+                  },
+                ]
                 : [
-                    { required: true, message: "Vui lòng nhập mật khẩu" },
-                    { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" },
-                  ]
+                  { required: true, message: "Vui lòng nhập mật khẩu" },
+                  { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" },
+                ]
             }
             className="!mb-1"
           >

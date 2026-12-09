@@ -1,8 +1,17 @@
 "use client";
 
-import { App, Card, Input, Select, Tooltip } from "antd";
+import { App, Card, DatePicker, Input, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import dayjs from "dayjs";
+import {
+  DollarSign,
+  HandCoins,
+  History,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
@@ -15,9 +24,15 @@ import {
   type EmployeePosition,
 } from "@/lib/employee-positions";
 import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
-import type { EmployeeItem, EmployeesListResponse } from "@/types/employee";
+import type {
+  EmployeeItem,
+  EmployeesListResponse,
+  SalaryTransactionType,
+} from "@/types/employee";
 import { EmployeeModal } from "./EmployeeModal";
 import { EmployeeStatsCards } from "./EmployeeStatsCards";
+import { SalaryHistoryModal } from "./SalaryHistoryModal";
+import { SalaryTransactionModal } from "./SalaryTransactionModal";
 
 interface EmployeePageClientProps {
   initialData: EmployeesListResponse;
@@ -29,6 +44,9 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
 
   const [data, setData] = useState<EmployeesListResponse>(initialData);
   const [positionFilter, setPositionFilter] = useState<string>("all");
+  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
+    dayjs().format("YYYY-MM")
+  );
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
   const [pageSize, setPageSize] = useState(initialData.pageSize);
@@ -40,6 +58,17 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   const [deleteTarget, setDeleteTarget] = useState<EmployeeItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [salaryTxModal, setSalaryTxModal] = useState<{
+    open: boolean;
+    type: SalaryTransactionType;
+    employee: EmployeeItem | null;
+  }>({ open: false, type: "payment", employee: null });
+
+  const [salaryHistoryModal, setSalaryHistoryModal] = useState<{
+    open: boolean;
+    employee: EmployeeItem | null;
+  }>({ open: false, employee: null });
+
   const isFirstRender = useRef(true);
 
   const effectiveSearch = (localSearch || headerSearch).trim();
@@ -50,6 +79,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       nextPageSize: number;
       nextPosition: string;
       nextSearch: string;
+      nextMonth?: string;
     }) => {
       setLoading(true);
       try {
@@ -58,6 +88,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           pageSize: String(params.nextPageSize),
           position: params.nextPosition,
           search: params.nextSearch,
+          month: params.nextMonth ?? selectedMonth,
         });
         const response = await fetch(
           `/api/employees?${searchParams.toString()}`,
@@ -94,11 +125,12 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
         nextPageSize: pageSize,
         nextPosition: positionFilter,
         nextSearch: effectiveSearch,
+        nextMonth: selectedMonth,
       });
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [page, pageSize, positionFilter, effectiveSearch, fetchEmployees]);
+  }, [page, pageSize, positionFilter, effectiveSearch, selectedMonth, fetchEmployees]);
 
   const handleSearchInput = (value: string) => {
     setLocalSearch(value);
@@ -242,6 +274,52 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       ),
     },
     {
+      title: "Đã thanh toán",
+      dataIndex: "paidAmount",
+      key: "paidAmount",
+      width: 140,
+      align: "right",
+      render: (paid?: number) => (
+        <span className="font-medium text-emerald-700 tabular-nums">
+          {formatCurrencyVND(paid ?? 0)} đ
+        </span>
+      ),
+    },
+    {
+      title: "Đã tạm ứng",
+      dataIndex: "advanceAmount",
+      key: "advanceAmount",
+      width: 140,
+      align: "right",
+      render: (adv?: number) => (
+        <span className="font-medium text-amber-700 tabular-nums">
+          {formatCurrencyVND(adv ?? 0)} đ
+        </span>
+      ),
+    },
+    {
+      title: "Còn phải trả",
+      dataIndex: "remainingSalary",
+      key: "remainingSalary",
+      width: 145,
+      align: "right",
+      render: (remaining: number | undefined, record: EmployeeItem) => {
+        const val =
+          remaining ??
+          Math.max(
+            0,
+            record.baseSalary -
+              (record.paidAmount ?? 0) -
+              (record.advanceAmount ?? 0)
+          );
+        return (
+          <span className="font-semibold text-blue-700 tabular-nums">
+            {formatCurrencyVND(val)} đ
+          </span>
+        );
+      },
+    },
+    {
       title: "Tài khoản",
       dataIndex: "username",
       key: "username",
@@ -262,13 +340,26 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     {
       title: "Thao tác",
       key: "actions",
-      width: 88,
+      width: 120,
       align: "center",
       render: (_value, record) => (
         <div
           className="flex items-center justify-center gap-1"
           onClick={(e) => e.stopPropagation()}
         >
+          <Tooltip title="Lương & ứng tiền">
+            <button
+              type="button"
+              aria-label={`Lương & ứng tiền ${record.name}`}
+              onClick={() =>
+                setSalaryHistoryModal({ open: true, employee: record })
+              }
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-emerald-600 transition-colors hover:bg-emerald-50"
+            >
+              <DollarSign className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+
           <Tooltip title="Chỉnh sửa">
             <button
               type="button"
@@ -312,6 +403,21 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                 className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
               />
             </div>
+
+            <DatePicker
+              picker="month"
+              format="MM/YYYY"
+              allowClear={false}
+              value={dayjs(selectedMonth, "YYYY-MM")}
+              onChange={(val) => {
+                if (val) {
+                  setSelectedMonth(val.format("YYYY-MM"));
+                  setPage(1);
+                }
+              }}
+              className="w-full sm:!w-40"
+              placeholder="Chọn tháng"
+            />
 
             <Select
               value={positionFilter}
@@ -359,6 +465,27 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           open={modalOpen}
           editingItem={editingItem}
           onClose={() => setModalOpen(false)}
+          onSuccess={handleModalSuccess}
+        />
+
+        <SalaryTransactionModal
+          open={salaryTxModal.open}
+          type={salaryTxModal.type}
+          employee={salaryTxModal.employee}
+          defaultMonth={selectedMonth}
+          onClose={() =>
+            setSalaryTxModal((prev) => ({ ...prev, open: false }))
+          }
+          onSuccess={handleModalSuccess}
+        />
+
+        <SalaryHistoryModal
+          open={salaryHistoryModal.open}
+          employee={salaryHistoryModal.employee}
+          defaultMonth={selectedMonth}
+          onClose={() =>
+            setSalaryHistoryModal((prev) => ({ ...prev, open: false }))
+          }
           onSuccess={handleModalSuccess}
         />
 

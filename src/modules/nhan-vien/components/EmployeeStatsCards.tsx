@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, UserCheck, Users } from "lucide-react";
+import { Banknote, CheckCircle2, Clock, HandCoins } from "lucide-react";
 import type { EmployeeStats } from "@/types/employee";
 
 interface EmployeeStatsCardsProps {
@@ -10,27 +10,33 @@ interface EmployeeStatsCardsProps {
 export function EmployeeStatsCards({ stats }: EmployeeStatsCardsProps) {
   const cards = [
     {
-      key: "total",
-      label: "Tổng nhân viên",
-      value: `${stats.totalEmployees} người`,
-      icon: <Users className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      key: "totalBaseSalary",
+      label: "Tổng lương phải trả",
+      value: `${(stats.totalBaseSalary ?? 0).toLocaleString("vi-VN")} đ`,
+      icon: <Banknote className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
     {
-      key: "active",
-      label: "Đang làm việc",
-      value: `${stats.activeCount} người`,
-      icon: <UserCheck className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      key: "totalPaidAmount",
+      label: "Tổng đã thanh toán",
+      value: `${(stats.totalPaidAmount ?? 0).toLocaleString("vi-VN")} đ`,
+      icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={1.8} />,
     },
     {
-      key: "manager",
-      label: "Cấp quản lý",
-      value: `${stats.managerCount} người`,
-      icon: <ShieldCheck className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      key: "totalAdvanceAmount",
+      label: "Tổng đã tạm ứng",
+      value: `${(stats.totalAdvanceAmount ?? 0).toLocaleString("vi-VN")} đ`,
+      icon: <HandCoins className="h-5 w-5 text-amber-600" strokeWidth={1.8} />,
+    },
+    {
+      key: "totalRemainingSalary",
+      label: "Còn phải trả",
+      value: `${(stats.totalRemainingSalary ?? 0).toLocaleString("vi-VN")} đ`,
+      icon: <Clock className="h-5 w-5 text-blue-600" strokeWidth={1.8} />,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
         <div
           key={card.key}

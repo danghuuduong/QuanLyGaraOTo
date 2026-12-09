@@ -7,16 +7,37 @@ export interface EmployeeItem {
   position: EmployeePosition;
   joinedAt: string;
   baseSalary: number;
+  paidAmount?: number;
+  advanceAmount?: number;
+  remainingSalary?: number;
   address: string;
   avatar: string;
   username: string;
   isActive: boolean;
 }
 
+export type SalaryTransactionType = "payment" | "advance";
+
+export interface SalaryTransactionItem {
+  id: string;
+  employeeId: string;
+  type: SalaryTransactionType;
+  amount: number;
+  month: string;
+  transactionDate: string;
+  settledAmount?: number;
+  note: string;
+  createdAt: string;
+}
+
 export interface EmployeeStats {
   totalEmployees: number;
   activeCount: number;
   managerCount: number;
+  totalBaseSalary: number;
+  totalPaidAmount: number;
+  totalAdvanceAmount: number;
+  totalRemainingSalary: number;
 }
 
 export interface EmployeesListResponse {

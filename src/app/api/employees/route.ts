@@ -19,6 +19,7 @@ const querySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
   position: z.string().max(60).optional().default("all"),
   search: z.string().max(100).optional().default(""),
+  month: z.string().max(20).optional().default(""),
 });
 
 export async function GET(request: Request) {
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
       pageSize: searchParams.get("pageSize") ?? 10,
       position: searchParams.get("position") ?? "all",
       search: searchParams.get("search") ?? "",
+      month: searchParams.get("month") ?? "",
     });
 
     if (!parsed.success) {
