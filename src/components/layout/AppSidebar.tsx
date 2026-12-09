@@ -1,0 +1,98 @@
+"use client";
+
+import { Tooltip } from "antd";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ArrowLeftRight,
+  Box,
+  Car,
+  CreditCard,
+  History,
+  LayoutGrid,
+  ShieldCheck,
+  UserCog,
+  Users,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { NAV_ITEMS } from "./navigation";
+
+const NAV_ICONS: Record<string, ReactNode> = {
+  overview: <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "xe-nha": <Car className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  kho: <Box className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "mua-ban-xe": <ArrowLeftRight className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "khach-hang": <Users className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "thu-chi": <CreditCard className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "lich-su-sua-chua": <History className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "nhan-vien": <UserCog className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "tai-khoan": <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+};
+
+interface AppSidebarProps {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}
+
+export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
+  const pathname = usePathname();
+
+  return (
+    <div className="flex h-full flex-col bg-white">
+      <div
+        className={`flex h-16 shrink-0 items-center border-b border-[#F0F1F3] ${collapsed ? "justify-center px-2" : "gap-2.5 px-4"
+          }`}
+      >
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#F25C05] text-white shadow-xs">
+          <Car className="h-[18px] w-[18px]" strokeWidth={2} />
+        </div>
+        {!collapsed ? (
+          <span className="truncate text-[15px] font-semibold tracking-tight text-gray-900">
+            Quản lý xe
+          </span>
+        ) : null}
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {NAV_ITEMS.map((item) => {
+          const isActive =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+          const linkEl = (
+            <Link
+              key={item.key}
+              href={item.href}
+              onClick={onNavigate}
+              className={`flex items-center rounded-[8px] py-2.5 text-[14px] transition-colors ${collapsed ? "justify-center px-0" : "gap-3 px-3"
+                } ${isActive
+                  ? "!bg-[#FEEFE6] font-medium text-[#F25C05]"
+                  : "font-normal text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                }`}
+            >
+              <span className={isActive ? "text-[#F25C05]" : "text-gray-500"}>
+                {NAV_ICONS[item.key]}
+              </span>
+              {!collapsed ? (
+                <span
+                  className={`truncate ${isActive ? "text-[#F25C05]" : "text-gray-700"}`}
+                >
+                  {item.label}
+                </span>
+              ) : null}
+            </Link>
+          );
+
+          return collapsed ? (
+            <Tooltip key={item.key} title={item.label} placement="right">
+              {linkEl}
+            </Tooltip>
+          ) : (
+            linkEl
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

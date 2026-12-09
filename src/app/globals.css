@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/* =========================================
+   2. BIẾN MÀU TOÀN ỨNG DỤNG
+   Khai báo màu dùng chung để dễ thay đổi
+   ========================================= */
+:root {
+  --color-primary: #f25c05;
+  /* Màu chủ đạo */
+  --color-primary-soft: #feefe6;
+  /* Màu nền chủ đạo nhạt */
+  --color-info: #3b82f6;
+  /* Màu thông tin */
+  --color-success: #15803d;
+  /* Màu thành công */
+  --color-danger: #b91c1c;
+  /* Màu cảnh báo / lỗi */
+  --color-bg: #f5f5f7;
+  /* Màu nền ứng dụng */
+}
+
+/* =========================================
+   3. GIAO DIỆN TOÀN TRANG
+   Tác động đến HTML và BODY
+   ========================================= */
+html,
+body {
+  background-color: #f5f5f5;
+  /* Màu nền toàn trang */
+  color: #111827;
+  /* Màu chữ mặc định */
+  font-family: var(--font-inter), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+  /* Font chữ toàn ứng dụng */
+  -webkit-font-smoothing: antialiased;
+  /* Làm mịn chữ */
+}
+
+/* =========================================
+   4. ANT DESIGN TABLE
+   Tùy chỉnh giao diện tất cả bảng
+   ========================================= */
+
+/* Bo góc toàn bộ bảng */
+.ant-table-wrapper .ant-table {
+  border-radius: 8px;
+}
+
+/* -----------------------------------------
+   4.1. HEADER TABLE
+   Hàng tiêu đề của bảng
+   ----------------------------------------- */
+.ant-table-wrapper .ant-table-thead>tr>th {
+  /* background-color: #ffffff !important; */
+  /* Nền tiêu đề */
+  color: #140a0a !important;
+  /* Màu chữ tiêu đề */
+
+  font-weight: 700 !important;
+  /* Độ đậm chữ */
+  font-size: 13px !important;
+  /* Kích thước chữ */
+  border-bottom: 1px solid #f0f1f3 !important;
+  /* Viền dưới */
+  /* Khoảng cách bên trong */
+}
+
+.ant-table-cell {
+  padding-left: 20px !important;
+}
+
+/* =========================================
+   6. ANT DESIGN SEGMENTED
+   Tùy chỉnh nhóm nút lựa chọn
+   ========================================= */
+
+/* Khung bao bên ngoài Segmented */
+.ant-segmented {
+  padding: 3px !important;
+  /* Khoảng cách bên trong */
+  border-radius: 8px !important;
+  /* Bo góc khung */
+}
+
+/* Các lựa chọn chưa được chọn */
+.ant-segmented .ant-segmented-item {
+  border-radius: 6px !important;
+  /* Bo góc từng lựa chọn */
+  color: #59606a !important;
+  /* Màu chữ */
+  font-weight: 500 !important;
+  /* Độ đậm chữ */
+}
+
+/* Lựa chọn đang được chọn */
+.ant-segmented .ant-segmented-item-selected {
+  background-color: #ffffff !important;
+  /* Nền trắng */
+  color: #f25c05 !important;
+  /* Chữ màu chủ đạo */
+  box-shadow: 0 2px 2px rgba(15, 23, 42, 0.08) !important;
+  /* Đổ bóng */
+}
