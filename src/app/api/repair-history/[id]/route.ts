@@ -180,6 +180,7 @@ export async function PUT(request: Request, context: RouteContext) {
       parts,
       status,
       repairedAt,
+      paidAmount,
       note,
     } = parsed.data;
 
@@ -210,6 +211,7 @@ export async function PUT(request: Request, context: RouteContext) {
           parts: stockResult.resolvedParts,
           status,
           repairedAt: new Date(repairedAt),
+          paidAmount,
           note,
         },
       },

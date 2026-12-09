@@ -89,20 +89,24 @@ export async function queryCustomers({
     RepairHistory.aggregate<{
       _id: { customerName: string; plate: string };
       count: number;
+      totalRevenue: number;
     }>([
       {
         $group: {
           _id: { customerName: "$customerName", plate: "$plate" },
           count: { $sum: 1 },
+          totalRevenue: { $sum: { $ifNull: ["$paidAmount", 0] } },
         },
       },
     ]),
   ]);
 
   const countMap = new Map<string, number>();
+  const revenueMap = new Map<string, number>();
   for (const row of repairCounts) {
     const key = `${row._id.customerName}::${row._id.plate}`;
     countMap.set(key, row.count);
+    revenueMap.set(key, row.totalRevenue ?? 0);
   }
 
   const items: CustomerItem[] = docs.map((doc) => ({
@@ -111,6 +115,7 @@ export async function queryCustomers({
     plate: doc.plate,
     companyName: doc.companyName ?? "",
     repairCount: countMap.get(`${doc.name}::${doc.plate}`) ?? 0,
+    totalRevenue: revenueMap.get(`${doc.name}::${doc.plate}`) ?? 0,
     createdAt: doc.createdAt.toISOString(),
   }));
 

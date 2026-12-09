@@ -18,6 +18,7 @@ export interface IRepairHistory extends Document {
   parts: IRepairPart[];
   status: RepairStatus;
   repairedAt: Date;
+  paidAmount: number;
   note?: string;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -52,6 +53,7 @@ const RepairHistorySchema = new Schema<IRepairHistory>(
       default: "doing",
     },
     repairedAt: { type: Date, required: true, default: Date.now },
+    paidAmount: { type: Number, default: 0, min: 0 },
     note: { type: String, trim: true, default: "" },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },

@@ -4,6 +4,7 @@ export interface CustomerItem {
   plate: string;
   companyName: string;
   repairCount: number;
+  totalRevenue: number;
   createdAt: string;
 }
 

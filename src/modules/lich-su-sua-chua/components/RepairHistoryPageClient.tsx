@@ -3,7 +3,7 @@
 import { App, Card, DatePicker, Input, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
@@ -234,7 +234,7 @@ export function RepairHistoryPageClient({
       title: "Khách hàng",
       dataIndex: "customerName",
       key: "customerName",
-      width: 185,
+      width: 150,
       render: (name: string) => {
         const initial = name.trim().charAt(0).toUpperCase() || "K";
         return (
@@ -279,7 +279,7 @@ export function RepairHistoryPageClient({
         note ? (
           <span className="text-gray-700">{note}</span>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-gray-400"></span>
         ),
     },
     {
@@ -319,7 +319,7 @@ export function RepairHistoryPageClient({
             ))}
           </div>
         ) : (
-          <span className="text-gray-400">Chỉ sửa, không thay đồ</span>
+          <span className="text-gray-400">Chỉ sửa</span>
         ),
     },
     {
@@ -332,6 +332,20 @@ export function RepairHistoryPageClient({
           <StatusTag tone="success">Hoàn tất</StatusTag>
         ) : (
           <StatusTag tone="warning">Đang sửa</StatusTag>
+        ),
+    },
+    {
+      title: "Doanh Thu",
+      dataIndex: "paidAmount",
+      key: "paidAmount",
+      width: 140,
+      render: (paidAmount?: number) =>
+        !paidAmount || paidAmount <= 0 ? (
+          <span className="text-gray-400">Chưa thanh toán</span>
+        ) : (
+          <span className="font-medium text-emerald-700">
+            {paidAmount.toLocaleString("vi-VN")} đ
+          </span>
         ),
     },
     {
@@ -388,14 +402,23 @@ export function RepairHistoryPageClient({
             />
           </div>
 
-          <AppButton
-            variant="primary"
-            icon={<Plus className="h-4 w-4" />}
-            onClick={openCreateModal}
-            className="!h-[38px] !px-4"
-          >
-            Thêm lần sửa
-          </AppButton>
+          <div>
+            <AppButton
+              icon={<Download className="h-4 w-4" />}
+              className=" !bg-green-500 !text-white"
+            >
+              Xuất file
+            </AppButton>
+
+            <AppButton
+              variant="primary"
+              icon={<Plus className="h-4 w-4" />}
+              className="ml-2"
+              onClick={openCreateModal}
+            >
+              Tạo sửa xe
+            </AppButton>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
@@ -481,6 +504,7 @@ export function RepairHistoryPageClient({
           <p className="px-1 text-xs text-gray-500">
             Bấm vào một dòng để xem và sửa chi tiết
           </p>
+
         </div>
 
         <RepairHistoryModal
@@ -514,6 +538,9 @@ export function RepairHistoryPageClient({
           onCancel={() => setDeleteTarget(null)}
         />
       </div>
+
+
+
     </Card>
   );
 }

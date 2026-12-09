@@ -79,7 +79,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             searchValue={headerSearch}
             onSearchChange={setHeaderSearch}
           />
-          <main className="flex-1 p-4 lg:p-6">{children}</main>
+          <main className="flex-1 p-2 lg:p-4">{children}</main>
         </div>
       </div>
     </HeaderSearchContext.Provider>

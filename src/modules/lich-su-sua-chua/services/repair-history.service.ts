@@ -55,6 +55,7 @@ export const repairHistoryPayloadSchema = z.object({
   repairedAt: z
     .string({ required_error: "Vui lòng chọn ngày sửa" })
     .refine((val) => !Number.isNaN(Date.parse(val)), "Ngày sửa không hợp lệ"),
+  paidAmount: z.coerce.number().min(0, "Số tiền thanh toán không hợp lệ").optional().default(0),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional().default(""),
 });
 
@@ -71,6 +72,7 @@ export function serializeRepairHistory(doc: {
   parts?: IRepairPart[];
   status: "doing" | "done";
   repairedAt: Date;
+  paidAmount?: number;
   note?: string;
 }): RepairHistoryItem {
   return {
@@ -88,6 +90,7 @@ export function serializeRepairHistory(doc: {
     })),
     status: doc.status,
     repairedAt: doc.repairedAt.toISOString(),
+    paidAmount: doc.paidAmount ?? 0,
     note: doc.note ?? "",
   };
 }

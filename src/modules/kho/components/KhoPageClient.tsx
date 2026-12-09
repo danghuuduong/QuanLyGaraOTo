@@ -210,14 +210,20 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
       ),
     },
     {
-      title: "Đơn vị",
-      dataIndex: "unit",
-      key: "unit",
-      width: 110,
-      align: 'center',
-      render: (value: string) => (
-        <span className="text-gray-700">{value || "—"}</span>
-      ),
+      title: "Thành tiền",
+      key: "totalValue",
+      width: 150,
+      align: "right",
+      render: (_value, record) => {
+        const totalValue = (record.importPrice ?? 0) * (record.stock ?? 0);
+        return !totalValue || totalValue <= 0 ? (
+          <span className="text-gray-400">Chưa nhập tiền </span>
+        ) : (
+          <span className="font-medium text-emerald-700 tabular-nums">
+            {totalValue.toLocaleString("vi-VN")} đ
+          </span>
+        );
+      },
     },
     {
       title: "Ngày nhập hàng",
@@ -235,6 +241,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
       dataIndex: "status",
       key: "status",
       width: 130,
+      align: 'center',
       render: (status: MaterialItem["status"]) => {
         const meta = MATERIAL_STATUS_META[status];
         return <StatusTag tone={meta.tone}>{meta.label}</StatusTag>;

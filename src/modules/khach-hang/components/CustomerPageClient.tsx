@@ -2,7 +2,7 @@
 
 import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
@@ -254,6 +254,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         <span className="font-medium text-gray-900 tabular-nums">{count}</span>
       ),
     },
+
     {
       title: "Ngày tạo",
       dataIndex: "createdAt",
@@ -262,6 +263,18 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       render: (val: string) => (
         <span className="text-gray-700 tabular-nums">
           {formatDateDDMMYYYY(val)}
+        </span>
+      ),
+    },
+    {
+      title: "Doanh thu",
+      dataIndex: "totalRevenue",
+      key: "totalRevenue",
+      width: 140,
+      align: "right",
+      render: (revenue?: number) => (
+        <span className="font-bold text-emerald-600 tabular-nums">
+          {(revenue ?? 0).toLocaleString("vi-VN")} đ
         </span>
       ),
     },
@@ -327,26 +340,16 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "address",
       key: "address",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "—"}</span>
+        <span className="text-gray-600">{value || "Chưa có địa chỉ"}</span>
       ),
     },
-    {
-      title: "Tổng doanh thu",
-      dataIndex: "totalRevenue",
-      key: "totalRevenue",
-      align: "right",
-      render: (value: number) => (
-        <span className="font-medium text-gray-900">
-          {value.toLocaleString("vi-VN")} đ
-        </span>
-      ),
-    },
+
     {
       title: "Số điện thoại",
       dataIndex: "phone",
       key: "phone",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "—"}</span>
+        <span className="text-gray-600">{value || "Chưa có"}</span>
       ),
     },
     {
@@ -354,7 +357,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "representative",
       key: "representative",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "—"}</span>
+        <span className="text-gray-600">{value || "Chưa có"}</span>
       ),
     },
     {
@@ -364,6 +367,17 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       align: "center",
       render: (value: number) => (
         <span className="font-medium text-gray-900">{value}</span>
+      ),
+    },
+    {
+      title: "Tổng doanh thu",
+      dataIndex: "totalRevenue",
+      key: "totalRevenue",
+      align: "right",
+      render: (value: number) => (
+        <span className="font-bold text-emerald-700 tabular-nums">
+          {value.toLocaleString("vi-VN")} đ
+        </span>
       ),
     },
     {
@@ -447,7 +461,14 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
   return (
     <Card className="shadow-lg">
       <div className="space-y-4">
-        <CustomerStatsCards stats={data.stats} soCongTy={congty} soKhachLe={khachLe} />
+        <CustomerStatsCards
+          stats={data.stats}
+          soCongTy={congty}
+          tongdoanhthu={data.items.reduce(
+            (sum, item) => sum + (item.totalRevenue ?? 0),
+            0
+          )}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="overflow-x-auto">
@@ -461,14 +482,33 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
             />
           </div>
 
-          <AppButton
-            variant="primary"
-            icon={<Plus className="h-4 w-4" />}
-            onClick={openCreateModal}
-            className="!h-[38px] !px-4"
-          >
-            Thêm khách hàng
-          </AppButton>
+
+          <div>
+            <AppButton
+              icon={<Download className="h-4 w-4" />}
+              className=" !bg-green-500 !text-white"
+            >
+              Xuất file
+            </AppButton>
+
+            <AppButton
+              variant="primary"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={() => {
+                if (activeTab === "companies") {
+                  setEditingCompany(null);
+                  setCompanyModalOpen(true);
+                } else {
+                  openCreateModal();
+                }
+              }}
+              className="ml-2"
+            >
+              {activeTab === "companies" ? "Thêm công ty" : "Thêm khách hàng"}
+            </AppButton>
+
+          </div>
+
         </div>
 
         {activeTab === "customers" ? (
@@ -528,7 +568,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
             page={1}
             pageSize={companiesData.length || 10}
             total={companiesData.length}
-            onPageChange={() => {}}
+            onPageChange={() => { }}
           />
         )}
       </div>

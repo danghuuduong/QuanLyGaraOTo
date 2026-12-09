@@ -3,7 +3,7 @@
 import { Button, type ButtonProps } from "antd";
 import type { ReactNode } from "react";
 
-export type AppButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+export type AppButtonVariant = "primary" | "secondary" | "danger" | "ghost" | '';
 
 interface AppButtonProps extends Omit<ButtonProps, "variant" | "type" | "color"> {
   variant?: AppButtonVariant;
@@ -11,7 +11,7 @@ interface AppButtonProps extends Omit<ButtonProps, "variant" | "type" | "color">
 }
 
 export function AppButton({
-  variant = "primary",
+  variant = '',
   className = "",
   children,
   ...props
@@ -21,7 +21,7 @@ export function AppButton({
       <Button
         type="primary"
         size="middle"
-        className={`!h-8 !px-4 text-sm !bg-[#F25C05] hover:!bg-[#DC5203] !border-[#F25C05] !text-white !shadow-none transition-colors ${className}`}
+        className={` !h-8 !px-2 text-sm !bg-[#F25C05] hover:!bg-[#DC5203] !border-none !text-white !shadow-none transition-colors ${className}`}
         {...props}
       >
         {children}
@@ -34,7 +34,7 @@ export function AppButton({
       <Button
         type="primary"
         danger
-        className={`!h-8 !bg-[#B91C1C] hover:!bg-[#991B1B] !border-[#B91C1C] !shadow-none transition-colors ${className}`}
+        className={`!h-8 !bg-[#B91C1C] hover:!bg-[#991B1B] !border-none !shadow-none transition-colors ${className}`}
         {...props}
       >
         {children}
@@ -57,7 +57,7 @@ export function AppButton({
   return (
     <Button
       type="default"
-      className={`!h-8 !border-[#E5E7EB] !bg-white !text-gray-700 hover:!border-gray-300 hover:!text-gray-900 !shadow-none transition-colors ${className}`}
+      className={`!h-8 !border-none bg-white text-gray-700 hover:!border-gray-300 hover:!text-gray-900 !shadow-none transition-colors ${className}`}
       {...props}
     >
       {children}

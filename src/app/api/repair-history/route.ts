@@ -96,6 +96,7 @@ export async function POST(request: Request) {
       parts,
       status,
       repairedAt,
+      paidAmount,
       note,
     } = parsed.data;
 
@@ -123,6 +124,7 @@ export async function POST(request: Request) {
         parts: stockResult.resolvedParts,
         status,
         repairedAt: new Date(repairedAt),
+        paidAmount,
         note,
         createdBy: session.user.id,
       });

@@ -193,16 +193,7 @@ export function EmployeeModal({
       >
         <div className="mb-4 flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 sm:flex-row sm:items-center">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5E7EB] bg-[#FEEFE6] text-base font-semibold text-[#F25C05]">
-            {avatarPreview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={avatarPreview}
-                alt="Ảnh đại diện"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span>NV</span>
-            )}
+            <span>NV</span>
           </div>
 
           <div className="flex-1 space-y-2">

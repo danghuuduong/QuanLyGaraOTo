@@ -168,7 +168,7 @@ export function CustomerModal({
           ? "Cập nhật thông tin khách hàng và biển số xe"
           : "Thêm hồ sơ khách hàng mới vào hệ thống"
       }
-      submitLabel={isEdit ? "Lưu thay đổi" : "Lưu khách hàng"}
+      submitLabel={isEdit ? "Lưu thay đổi" : "Thêm Mới"}
       submitIcon={
         isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
       }

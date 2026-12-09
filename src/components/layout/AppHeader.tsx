@@ -63,7 +63,7 @@ export function AppHeader({
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div className="hidden w-52 md:block xl:w-64">
+        {/* <div className="hidden w-52 md:block xl:w-64">
           <Input
             value={searchValue}
             onChange={(e) => onSearchChange?.(e.target.value)}
@@ -72,7 +72,7 @@ export function AppHeader({
             prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
             className="!h-[38px] !rounded-[8px] !border-[#E5E7EB]"
           />
-        </div>
+        </div> */}
 
         <AppButton
           variant="secondary"
@@ -80,14 +80,6 @@ export function AppHeader({
           className="hidden sm:inline-flex"
         >
           Chia sẻ
-        </AppButton>
-
-        <AppButton
-          variant="primary"
-          icon={<Download className="h-4 w-4" />}
-          className="hidden sm:inline-flex"
-        >
-          Xuất file
         </AppButton>
 
         <Dropdown menu={{ items: userMenuItems }} trigger={["click"]} placement="bottomRight">

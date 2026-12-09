@@ -88,8 +88,8 @@ export function CompanyModal({
   return (
     <Modal
       open={open}
-      title="Chỉnh sửa thông tin công ty"
-      okText="Lưu thay đổi"
+      title={editingCompany ? "Chỉnh sửa thông tin công ty" : "Thêm công ty"}
+      okText={editingCompany ? "Lưu thay đổi" : "Thêm mới"}
       cancelText="Hủy"
       confirmLoading={submitting}
       onOk={() => form.submit()}

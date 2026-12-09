@@ -19,6 +19,7 @@ export interface RepairHistoryItem {
   parts: RepairPartItem[];
   status: RepairStatus;
   repairedAt: string;
+  paidAmount: number;
   note: string;
 }
 

@@ -107,7 +107,7 @@ export function LoginForm() {
             name="identifier"
             label={
               <span className="text-[13px] font-medium text-gray-700">
-                Email hoặc số điện thoại
+                Tài khoản đăng nhập
               </span>
             }
             rules={[
@@ -120,7 +120,7 @@ export function LoginForm() {
           >
             <Input
               prefix={<Mail className="mr-1.5 h-4 w-4 text-gray-400" />}
-              placeholder="ten@xuong.vn"
+              placeholder="tài khoản"
               autoComplete="username"
               disabled={submitting}
               className="!h-11 !rounded-[8px]"

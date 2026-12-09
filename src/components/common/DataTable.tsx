@@ -31,7 +31,7 @@ export function DataTable<T extends object>({
           emptyText: "Chưa có dữ liệu phù hợp",
           ...locale,
         }}
-        size="middle"
+        size="small"
         pagination={
           showPagination
             ? {

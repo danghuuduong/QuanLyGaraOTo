@@ -47,6 +47,7 @@ interface RepairHistoryFormValues {
   parts: RepairPartField[];
   status: RepairStatus;
   repairedAt: Dayjs;
+  paidAmount?: number;
   note?: string;
 }
 
@@ -78,8 +79,8 @@ export function RepairHistoryModal({
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [companyOptions, setCompanyOptions] =
     useState<string[]>(companySuggestions);
-  const [customerTab, setCustomerTab] = useState<CustomerTab>("old");
-  const [companyChoice, setCompanyChoice] = useState<CompanyChoice>("existing");
+  const [customerTab, setCustomerTab] = useState<CustomerTab>("new");
+  const [companyChoice, setCompanyChoice] = useState<CompanyChoice>("create");
 
   const isEdit = Boolean(editingItem);
   const isOld = !isEdit && customerTab === "old";
@@ -90,8 +91,8 @@ export function RepairHistoryModal({
 
     let active = true;
     setStaffOptions(staffSuggestions);
-    setCustomerTab("old");
-    setCompanyChoice("existing");
+    setCustomerTab("new");
+    setCompanyChoice("create");
 
     void fetch("/api/customers", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -155,6 +156,7 @@ export function RepairHistoryModal({
         })),
         status: editingItem.status,
         repairedAt: dayjs(editingItem.repairedAt),
+        paidAmount: editingItem.paidAmount ?? 0,
         note: editingItem.note ?? "",
       });
     } else {
@@ -163,6 +165,7 @@ export function RepairHistoryModal({
         parts: [],
         status: "doing",
         repairedAt: dayjs(),
+        paidAmount: 0,
       });
     }
 
@@ -254,6 +257,7 @@ export function RepairHistoryModal({
           parts: cleanedParts,
           status: values.status,
           repairedAt: values.repairedAt.toISOString(),
+          paidAmount: Number(values.paidAmount ?? 0),
           note: values.note?.trim() ?? "",
         }),
       });
@@ -326,8 +330,8 @@ export function RepairHistoryModal({
           value={companyChoice}
           onChange={(val) => handleCompanyChoiceChange(val as CompanyChoice)}
           options={[
-            { label: "Đã có công ty", value: "existing" },
-            { label: "Công ty mới", value: "create" },
+            { label: "Mới", value: "create" },
+            { label: "Đã có", value: "existing" },
           ]}
         />
       )}
@@ -337,13 +341,13 @@ export function RepairHistoryModal({
   return (
     <FormModal
       open={open}
-      title={isEdit ? "Chi tiết & chỉnh sửa lần sửa" : "Thêm lần sửa"}
+      title={isEdit ? "Chi tiết & chỉnh sửa lần sửa" : "Tạo sửa xe"}
       subtitle={
         isEdit
           ? "Xem và cập nhật thông tin sửa chữa, nhân viên và đồ đã thay"
           : "Ghi nhận lượt sửa chữa mới cho xe khách hàng"
       }
-      submitLabel={isEdit ? "Lưu thay đổi" : "Lưu lần sửa"}
+      submitLabel={isEdit ? "Lưu thay đổi" : "Tạo Ngay"}
       submitIcon={
         isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
       }
@@ -357,6 +361,7 @@ export function RepairHistoryModal({
         layout="vertical"
         requiredMark={false}
         disabled={submitting}
+        autoComplete="off"
       >
         {!isEdit && (
           <div className="mb-4">
@@ -365,8 +370,8 @@ export function RepairHistoryModal({
               value={customerTab}
               onChange={(val) => handleTabChange(val as CustomerTab)}
               options={[
-                { label: "Khách cũ", value: "old" },
                 { label: "Khách hàng mới", value: "new" },
+                { label: "Khách cũ", value: "old" },
               ]}
             />
           </div>
@@ -491,7 +496,7 @@ export function RepairHistoryModal({
             className="!mb-4"
           >
             <Select
-              mode="tags"
+              mode="multiple"
               placeholder="Chọn hoặc nhập tên nhân viên"
               tokenSeparators={[","]}
               options={staffOptions.map((staff) => ({
@@ -602,6 +607,27 @@ export function RepairHistoryModal({
           </Form.List>
         </div>
 
+
+        <Form.Item
+          name="paidAmount"
+          label={
+            <span className="text-[13px] font-medium text-gray-800">
+              Doanh Thu
+            </span>
+          }
+          className="!mb-4"
+        >
+          <InputNumber
+            min={0}
+            className="!w-full"
+            placeholder="0"
+            formatter={(value) =>
+              `${value ?? 0}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+            }
+            parser={(value) => Number((value ?? "0").replace(/,/g, ""))}
+            addonAfter="đ"
+          />
+        </Form.Item>
 
         <Form.Item
           name="note"

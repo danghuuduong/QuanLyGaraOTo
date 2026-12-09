@@ -59,7 +59,7 @@ export function FormModal({
             {title}
           </h2>
           {subtitle ? (
-            <p className="mt-0.5 text-sm font-normal text-gray-500">
+            <p className="mt-1 text-sm font-normal text-gray-500">
               {subtitle}
             </p>
           ) : null}

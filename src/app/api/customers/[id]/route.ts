@@ -160,8 +160,13 @@ export async function DELETE(_request: Request, context: RouteContext) {
       );
     }
 
+    await RepairHistory.deleteMany({
+      customerName: deleted.name,
+      plate: deleted.plate,
+    });
+
     return NextResponse.json({
-      message: "Đã xóa khách hàng.",
+      message: "Đã xóa khách hàng và lịch sử sửa chữa liên quan.",
     });
   } catch (error) {
     console.error("DELETE /api/customers/[id] error:", error);

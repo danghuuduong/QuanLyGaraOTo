@@ -6,10 +6,10 @@ import type { CustomerStats } from "@/types/customer";
 interface CustomerStatsCardsProps {
   stats: CustomerStats;
   soCongTy: number;
-  soKhachLe: number;
+  tongdoanhthu: number;
 }
 
-export function CustomerStatsCards({ stats, soCongTy, soKhachLe }: CustomerStatsCardsProps) {
+export function CustomerStatsCards({ stats, soCongTy, tongdoanhthu }: CustomerStatsCardsProps) {
   const cards = [
     {
       key: "total",
@@ -24,10 +24,10 @@ export function CustomerStatsCards({ stats, soCongTy, soKhachLe }: CustomerStats
       icon: <Building2 className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
     {
-      key: "individual",
-      label: "Khách lẻ",
-      value: `${soKhachLe} khách`,
-      icon: <User className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      key: "doanhthu",
+      label: "Tổng Doanh thu",
+      value: `${tongdoanhthu.toLocaleString("vi-VN")} đ`,
+      icon: <User className="h-5 w-5 text-[#05f211]" strokeWidth={1.8} />,
     },
   ];
 
