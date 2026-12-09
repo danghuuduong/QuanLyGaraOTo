@@ -5,9 +5,11 @@ import type { CustomerStats } from "@/types/customer";
 
 interface CustomerStatsCardsProps {
   stats: CustomerStats;
+  soCongTy: number;
+  soKhachLe: number;
 }
 
-export function CustomerStatsCards({ stats }: CustomerStatsCardsProps) {
+export function CustomerStatsCards({ stats, soCongTy, soKhachLe }: CustomerStatsCardsProps) {
   const cards = [
     {
       key: "total",
@@ -17,14 +19,14 @@ export function CustomerStatsCards({ stats }: CustomerStatsCardsProps) {
     },
     {
       key: "company",
-      label: "Khách công ty",
-      value: `${stats.withCompanyCount} khách`,
+      label: "Công ty",
+      value: `${soCongTy} Công ty`,
       icon: <Building2 className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
     {
       key: "individual",
       label: "Khách lẻ",
-      value: `${stats.individualCount} khách`,
+      value: `${soKhachLe} khách`,
       icon: <User className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
   ];

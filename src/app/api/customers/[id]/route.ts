@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Customer } from "@/models/Customer";
+import { RepairHistory } from "@/models/RepairHistory";
 import { customerPayloadSchema } from "@/modules/khach-hang/services/customers.service";
 
 interface RouteContext {
@@ -20,6 +21,7 @@ export async function PUT(request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
         { message: "ID khách hàng không hợp lệ." },
@@ -42,8 +44,18 @@ export async function PUT(request: Request, context: RouteContext) {
     }
 
     const { name, plate, companyName } = parsed.data;
+    const newCompany = companyName ?? "";
 
     await connectDB();
+
+    const existingCustomer = await Customer.findById(id).lean();
+
+    if (!existingCustomer) {
+      return NextResponse.json(
+        { message: "Không tìm thấy khách hàng." },
+        { status: 404 }
+      );
+    }
 
     const existed = await Customer.findOne({
       _id: { $ne: id },
@@ -58,9 +70,13 @@ export async function PUT(request: Request, context: RouteContext) {
       );
     }
 
+    const oldName = existingCustomer.name;
+    const oldPlate = existingCustomer.plate;
+    const oldCompany = existingCustomer.companyName ?? "";
+
     const updated = await Customer.findByIdAndUpdate(
       id,
-      { $set: { name, plate, companyName } },
+      { $set: { name, plate, companyName: newCompany } },
       { returnDocument: "after" }
     ).lean();
 
@@ -71,8 +87,28 @@ export async function PUT(request: Request, context: RouteContext) {
       );
     }
 
+    if (
+      oldName !== name ||
+      oldPlate !== plate ||
+      oldCompany !== newCompany
+    ) {
+      await RepairHistory.updateMany(
+        {
+          customerName: oldName,
+          plate: oldPlate,
+        },
+        {
+          $set: {
+            customerName: name,
+            plate,
+            companyName: newCompany,
+          },
+        }
+      );
+    }
+
     return NextResponse.json({
-      message: "Cập nhật khách hàng thành công.",
+      message: "Cập nhật khách hàng và lịch sử sửa chữa thành công.",
       id: updated._id.toString(),
     });
   } catch (error) {
@@ -85,6 +121,7 @@ export async function PUT(request: Request, context: RouteContext) {
     }
 
     console.error("PUT /api/customers/[id] error:", error);
+
     return NextResponse.json(
       { message: "Không thể cập nhật khách hàng. Vui lòng thử lại." },
       { status: 500 }
@@ -95,6 +132,7 @@ export async function PUT(request: Request, context: RouteContext) {
 export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const session = await getCurrentSession();
+
     if (!session?.user) {
       return NextResponse.json(
         { message: "Bạn cần đăng nhập để thực hiện thao tác này." },
@@ -103,6 +141,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json(
         { message: "ID khách hàng không hợp lệ." },
@@ -113,6 +152,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     await connectDB();
 
     const deleted = await Customer.findByIdAndDelete(id).lean();
+
     if (!deleted) {
       return NextResponse.json(
         { message: "Không tìm thấy khách hàng." },
@@ -125,6 +165,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     });
   } catch (error) {
     console.error("DELETE /api/customers/[id] error:", error);
+
     return NextResponse.json(
       { message: "Không thể xóa khách hàng. Vui lòng thử lại." },
       { status: 500 }

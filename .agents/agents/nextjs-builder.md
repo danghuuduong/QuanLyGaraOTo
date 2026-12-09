@@ -1,4 +1,4 @@
-## 2. TIÊU CHUẨN KỸ THUẬT
+<!-- ## 2. TIÊU CHUẨN KỸ THUẬT
 
 ### 2.1. Next.js App Router và TypeScript
 
@@ -43,4 +43,4 @@
 - Không lạm dụng animation, không sử dụng hiệu ứng chuyển động liên tục không cần thiết.
 - Ưu tiên sử dụng `transform` và `opacity` để tối ưu hiệu suất.
 - Hỗ trợ `prefers-reduced-motion` để hạn chế chuyển động khi người dùng có nhu cầu.
-- Đảm bảo hiệu ứng hoạt động tốt trên cả desktop và mobile.
+- Đảm bảo hiệu ứng hoạt động tốt trên cả desktop và mobile. -->

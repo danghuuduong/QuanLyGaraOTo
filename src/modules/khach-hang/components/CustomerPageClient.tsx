@@ -1,6 +1,6 @@
 "use client";
 
-import { App, Card, Input, Select, Tooltip } from "antd";
+import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
 import { formatDateDDMMYYYY } from "@/lib/format";
 import type { CustomerItem, CustomersListResponse } from "@/types/customer";
+import { CompanyModal, type CompanySummaryItem } from "./CompanyModal";
 import { CustomerModal } from "./CustomerModal";
 import { CustomerStatsCards } from "./CustomerStatsCards";
 
@@ -23,6 +24,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
   const { headerSearch } = useHeaderSearch();
 
   const [data, setData] = useState<CustomersListResponse>(initialData);
+  const [activeTab, setActiveTab] = useState<"customers" | "companies">("customers");
   const [companyFilter, setCompanyFilter] = useState<string>("");
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
@@ -34,6 +36,13 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const [deleteTarget, setDeleteTarget] = useState<CustomerItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [companiesData, setCompaniesData] = useState<CompanySummaryItem[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [companyModalOpen, setCompanyModalOpen] = useState(false);
+  const [editingCompany, setEditingCompany] = useState<CompanySummaryItem | null>(null);
+  const [deleteCompanyTarget, setDeleteCompanyTarget] = useState<CompanySummaryItem | null>(null);
+  const [deletingCompany, setDeletingCompany] = useState(false);
 
   const isFirstRender = useRef(true);
 
@@ -76,6 +85,34 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
     },
     [message]
   );
+
+  const fetchCompanies = useCallback(async () => {
+    setCompaniesLoading(true);
+    try {
+      const response = await fetch("/api/companies", { cache: "no-store" });
+      const payload = (await response.json()) as {
+        items?: CompanySummaryItem[];
+        message?: string;
+      };
+
+      if (!response.ok) {
+        message.error(payload.message || "Không thể tải danh sách công ty.");
+        return;
+      }
+
+      setCompaniesData(payload.items ?? []);
+    } catch {
+      message.error("Lỗi kết nối máy chủ khi tải danh sách công ty.");
+    } finally {
+      setCompaniesLoading(false);
+    }
+  }, [message]);
+
+  useEffect(() => {
+    if (activeTab === "companies") {
+      void fetchCompanies();
+    }
+  }, [activeTab, fetchCompanies]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -172,13 +209,13 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "name",
       key: "name",
       width: 220,
-      render: (name: string) => {
+      render: (name: string, cache) => {
         const initial = name.trim().charAt(0).toUpperCase() || "K";
         return (
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
+            {/* <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
               {initial}
-            </span>
+            </span> */}
             <span className="font-semibold text-gray-900">{name}</span>
           </div>
         );
@@ -204,7 +241,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         companyName ? (
           <StatusTag tone="warning">{companyName}</StatusTag>
         ) : (
-          <span className="text-gray-400">Khách lẻ</span>
+          <span className="text-gray-400">Chưa có cty</span>
         ),
     },
     {
@@ -263,40 +300,163 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       ),
     },
   ];
+  const congty = new Set(
+    data.items
+      .map(item => item.companyName?.trim())
+      .filter(Boolean)
+  ).size;
+
+  const khachLe = new Set(
+    data.items
+      .filter(item => !item.companyName?.trim())
+      .map(item => item.name?.trim())
+      .filter(Boolean)
+  ).size;
+
+  const companyColumns: ColumnsType<CompanySummaryItem> = [
+    {
+      title: "Tên công ty",
+      dataIndex: "companyName",
+      key: "companyName",
+      render: (value: string) => (
+        <span className="font-medium text-gray-900">{value}</span>
+      ),
+    },
+    {
+      title: "Địa chỉ công ty",
+      dataIndex: "address",
+      key: "address",
+      render: (value: string) => (
+        <span className="text-gray-600">{value || "—"}</span>
+      ),
+    },
+    {
+      title: "Tổng doanh thu",
+      dataIndex: "totalRevenue",
+      key: "totalRevenue",
+      align: "right",
+      render: (value: number) => (
+        <span className="font-medium text-gray-900">
+          {value.toLocaleString("vi-VN")} đ
+        </span>
+      ),
+    },
+    {
+      title: "Số điện thoại",
+      dataIndex: "phone",
+      key: "phone",
+      render: (value: string) => (
+        <span className="text-gray-600">{value || "—"}</span>
+      ),
+    },
+    {
+      title: "Người đại diện",
+      dataIndex: "representative",
+      key: "representative",
+      render: (value: string) => (
+        <span className="text-gray-600">{value || "—"}</span>
+      ),
+    },
+    {
+      title: "Số lượng tài xế",
+      dataIndex: "driverCount",
+      key: "driverCount",
+      align: "center",
+      render: (value: number) => (
+        <span className="font-medium text-gray-900">{value}</span>
+      ),
+    },
+    {
+      title: "Thao tác",
+      key: "actions",
+      align: "right",
+      width: 100,
+      render: (_, record) => (
+        <div
+          className="flex items-center justify-end gap-1"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Tooltip title="Chỉnh sửa">
+            <button
+              type="button"
+              aria-label={`Chỉnh sửa ${record.companyName}`}
+              onClick={() => {
+                setEditingCompany(record);
+                setCompanyModalOpen(true);
+              }}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+
+          <Tooltip title="Xóa">
+            <button
+              type="button"
+              aria-label={`Xóa ${record.companyName}`}
+              onClick={() => setDeleteCompanyTarget(record)}
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ];
+
+  const handleCompanySyncSuccess = () => {
+    void fetchCompanies();
+    void fetchCustomers({
+      nextPage: page,
+      nextPageSize: pageSize,
+      nextCompany: companyFilter,
+      nextSearch: effectiveSearch,
+    });
+  };
+
+  const handleConfirmDeleteCompany = async () => {
+    if (!deleteCompanyTarget) return;
+    setDeletingCompany(true);
+
+    try {
+      const response = await fetch("/api/companies", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: deleteCompanyTarget.companyName }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        message?: string;
+      };
+
+      if (!response.ok) {
+        message.error(payload.message || "Không thể xóa công ty.");
+        return;
+      }
+
+      message.success(payload.message || "Đã xóa công ty.");
+      setDeleteCompanyTarget(null);
+      handleCompanySyncSuccess();
+    } catch {
+      message.error("Lỗi kết nối máy chủ khi xóa công ty.");
+    } finally {
+      setDeletingCompany(false);
+    }
+  };
 
   return (
     <Card className="shadow-lg">
       <div className="space-y-4">
-        <CustomerStatsCards stats={data.stats} />
+        <CustomerStatsCards stats={data.stats} soCongTy={congty} soKhachLe={khachLe} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-64">
-              <Input
-                value={localSearch}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                placeholder="Tìm tên, biển số, công ty..."
-                allowClear
-                prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
-                className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
-              />
-            </div>
-
-            <Select
-              value={companyFilter || undefined}
-              onChange={(val) => {
-                setCompanyFilter(val ?? "");
-                setPage(1);
-              }}
-              allowClear
-              placeholder="Tất cả công ty"
-              className="w-full sm:!w-52"
+          <div className="overflow-x-auto">
+            <Segmented
+              value={activeTab}
+              onChange={(val) => setActiveTab(val as "customers" | "companies")}
               options={[
-                { label: "Khách lẻ", value: "__individual__" },
-                ...data.companies.map((c) => ({
-                  label: c,
-                  value: c,
-                })),
+                { label: "Khách hàng", value: "customers" },
+                { label: "Công ty", value: "companies" },
               ]}
             />
           </div>
@@ -311,47 +471,120 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
           </AppButton>
         </div>
 
-        <DataTable<CustomerItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data.items}
-          loading={loading}
-          page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
-          onPageChange={handlePageChange}
-          onRow={(record) => ({
-            onClick: () => openEditModal(record),
-            className: "cursor-pointer",
-          })}
-        />
+        {activeTab === "customers" ? (
+          <>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
+              <div className="sm:col-span-2 lg:flex-1">
+                <Input
+                  value={localSearch}
+                  onChange={(e) => handleSearchInput(e.target.value)}
+                  placeholder="Tìm tên, biển số, công ty..."
+                  allowClear
+                  prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+                  className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
+                />
+              </div>
 
-        <CustomerModal
-          open={modalOpen}
-          editingItem={editingItem}
-          companySuggestions={data.companies}
-          onClose={() => setModalOpen(false)}
-          onSuccess={handleModalSuccess}
-        />
+              <Select
+                value={companyFilter || undefined}
+                onChange={(val) => {
+                  setCompanyFilter(val ?? "");
+                  setPage(1);
+                }}
+                allowClear
+                placeholder="Tất cả công ty"
+                className="w-full sm:!w-52"
+                options={[
+                  { label: "Chưa có Cty", value: "__individual__" },
+                  ...data.companies.map((c) => ({
+                    label: c,
+                    value: c,
+                  })),
+                ]}
+              />
+            </div>
 
-        <ConfirmModal
-          open={Boolean(deleteTarget)}
-          title="Xác nhận xóa khách hàng"
-          description={
-            deleteTarget ? (
-              <span>
-                Bạn có chắc chắn muốn xóa khách hàng{" "}
-                <strong className="text-gray-900">{deleteTarget.name}</strong> (
-                {deleteTarget.plate})?
-              </span>
-            ) : null
-          }
-          confirmLabel="Xóa"
-          loading={deleting}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
+            <DataTable<CustomerItem>
+              rowKey="id"
+              columns={columns}
+              dataSource={data.items}
+              loading={loading}
+              page={data.page}
+              pageSize={data.pageSize}
+              total={data.total}
+              onPageChange={handlePageChange}
+              onRow={(record) => ({
+                onClick: () => openEditModal(record),
+                className: "cursor-pointer",
+              })}
+            />
+          </>
+        ) : (
+          <DataTable<CompanySummaryItem>
+            rowKey="companyName"
+            columns={companyColumns}
+            dataSource={companiesData}
+            loading={companiesLoading}
+            page={1}
+            pageSize={companiesData.length || 10}
+            total={companiesData.length}
+            onPageChange={() => {}}
+          />
+        )}
       </div>
+
+      <CustomerModal
+        open={modalOpen}
+        editingItem={editingItem}
+        companySuggestions={data.companies}
+        onClose={() => setModalOpen(false)}
+        onSuccess={handleModalSuccess}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa khách hàng"
+        description={
+          deleteTarget ? (
+            <span>
+              Bạn có chắc chắn muốn xóa khách hàng{" "}
+              <strong className="text-gray-900">{deleteTarget.name}</strong> (
+              {deleteTarget.plate})?
+            </span>
+          ) : null
+        }
+        confirmLabel="Xóa"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <CompanyModal
+        open={companyModalOpen}
+        editingCompany={editingCompany}
+        onClose={() => setCompanyModalOpen(false)}
+        onSuccess={handleCompanySyncSuccess}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteCompanyTarget)}
+        title="Xác nhận xóa công ty"
+        description={
+          deleteCompanyTarget ? (
+            <span>
+              Bạn có chắc chắn muốn xóa công ty{" "}
+              <strong className="text-gray-900">
+                {deleteCompanyTarget.companyName}
+              </strong>
+              ? Tên công ty sẽ bị xóa khỏi danh sách khách hàng và lịch sử sửa chữa.
+            </span>
+          ) : null
+        }
+        confirmLabel="Xóa"
+        loading={deletingCompany}
+        onConfirm={handleConfirmDeleteCompany}
+        onCancel={() => setDeleteCompanyTarget(null)}
+      />
     </Card>
   );
 }

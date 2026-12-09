@@ -267,7 +267,7 @@ export function RepairHistoryPageClient({
         companyName ? (
           <StatusTag tone="warning">{companyName}</StatusTag>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-gray-400">Chưa có Cty</span>
         ),
     },
     {
@@ -300,7 +300,7 @@ export function RepairHistoryPageClient({
             ))}
           </div>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-gray-400">Chưa có thợ</span>
         ),
     },
     {

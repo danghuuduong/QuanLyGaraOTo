@@ -7,7 +7,7 @@ export interface NavMenuItem {
 export const NAV_ITEMS: NavMenuItem[] = [
   { key: "overview", label: "Tổng quan", href: "/" },
   { key: "lich-su-sua-chua", label: "Lịch sử sửa chữa", href: "/lich-su-sua-chua" },
-  { key: "khach-hang", label: "Khách hàng", href: "/khach-hang" },
+  { key: "khach-hang", label: "Khách hàng & Cty", href: "/khach-hang" },
   { key: "xe-nha", label: "Xe nhà", href: "/xe-nha" },
   { key: "mua-ban-xe", label: "Mua bán xe", href: "/mua-ban-xe" },
   { key: "thu-chi", label: "Thu chi", href: "/thu-chi" },

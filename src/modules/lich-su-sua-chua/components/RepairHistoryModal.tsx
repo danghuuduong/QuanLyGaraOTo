@@ -406,7 +406,10 @@ export function RepairHistoryModal({
               ]}
               className="!mb-4"
             >
-              <Input placeholder="VD: Nguyễn Văn Phương" />
+              <Input
+                placeholder="VD: Nguyễn Văn Phương"
+                disabled={isEdit}
+              />
             </Form.Item>
           )}
 
@@ -423,13 +426,18 @@ export function RepairHistoryModal({
             ]}
             className="!mb-4"
           >
-            <Input placeholder="VD: 43A-12345" disabled={isOld} />
+            <Input
+              placeholder="VD: 43A-12345"
+              disabled={isOld || isEdit}
+            />
           </Form.Item>
         </div>
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item name="companyName" label={companyLabel} className="!mb-4">
-            {isOld ? (
+            {isEdit ? (
+              <Input disabled placeholder="Công ty" />
+            ) : isOld ? (
               <Input placeholder="Tự điền theo khách" disabled />
             ) : isNew && companyChoice === "existing" ? (
               <Select
