@@ -45,11 +45,6 @@ export const repairHistoryPayloadSchema = z.object({
     .trim()
     .min(1, "Vui lòng nhập biển số xe")
     .max(30, "Biển số tối đa 30 ký tự"),
-  content: z
-    .string({ required_error: "Vui lòng nhập nội dung sửa chữa" })
-    .trim()
-    .min(1, "Vui lòng nhập nội dung sửa chữa")
-    .max(500, "Nội dung sửa chữa tối đa 500 ký tự"),
   staffNames: z
     .array(z.string().trim().min(1))
     .max(20, "Tối đa 20 nhân viên")
@@ -72,7 +67,6 @@ export function serializeRepairHistory(doc: {
   customerName: string;
   companyName?: string;
   plate: string;
-  content: string;
   staffNames?: string[];
   parts?: IRepairPart[];
   status: "doing" | "done";
@@ -84,7 +78,6 @@ export function serializeRepairHistory(doc: {
     customerName: doc.customerName,
     companyName: doc.companyName ?? "",
     plate: doc.plate,
-    content: doc.content,
     staffNames: doc.staffNames ?? [],
     parts: (doc.parts ?? []).map((part) => ({
       materialId: part.materialId.toString(),
@@ -236,7 +229,7 @@ export async function queryRepairHistories({
     filter.$or = [
       { customerName: regex },
       { plate: regex },
-      { content: regex },
+      { note: regex },
       { companyName: regex },
     ];
   }

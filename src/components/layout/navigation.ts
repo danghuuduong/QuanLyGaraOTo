@@ -6,14 +6,14 @@ export interface NavMenuItem {
 
 export const NAV_ITEMS: NavMenuItem[] = [
   { key: "overview", label: "Tổng quan", href: "/" },
-  { key: "kho", label: "Kho", href: "/kho" },
   { key: "lich-su-sua-chua", label: "Lịch sử sửa chữa", href: "/lich-su-sua-chua" },
-  { key: "nhan-vien", label: "Nhân viên", href: "/nhan-vien" },
   { key: "khach-hang", label: "Khách hàng", href: "/khach-hang" },
   { key: "xe-nha", label: "Xe nhà", href: "/xe-nha" },
   { key: "mua-ban-xe", label: "Mua bán xe", href: "/mua-ban-xe" },
   { key: "thu-chi", label: "Thu chi", href: "/thu-chi" },
-  { key: "tai-khoan", label: "Tài khoản", href: "/tai-khoan" },
+  { key: "kho", label: "Kho", href: "/kho" },
+  { key: "nhan-vien", label: "Nhân viên", href: "/nhan-vien" },
+  // { key: "tai-khoan", label: "Tài khoản", href: "/tai-khoan" },
 ];
 
 export function getPageTitleByPath(pathname: string): string {

@@ -99,7 +99,7 @@ export function AppHeader({
               {avatarInitial}
             </div>
             <div className="hidden leading-tight sm:block">
-              {/* <div className="text-sm font-semibold text-gray-900">{userName}</div> */}
+              <div className="text-sm font-semibold text-gray-900 text-[12px]">{userName}</div>
               <div className="text-xs text-gray-600 font-semibold">{userRoleLabel}</div>
             </div>
           </button>

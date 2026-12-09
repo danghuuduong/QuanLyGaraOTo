@@ -239,9 +239,9 @@ export function RepairHistoryPageClient({
         const initial = name.trim().charAt(0).toUpperCase() || "K";
         return (
           <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
+            {/* <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
               {initial}
-            </span>
+            </span> */}
             <span className="font-semibold text-gray-900">{name}</span>
           </div>
         );
@@ -271,16 +271,19 @@ export function RepairHistoryPageClient({
         ),
     },
     {
-      title: "Nội dung đã sửa",
-      dataIndex: "content",
-      key: "content",
+      title: "Ghi chú",
+      dataIndex: "note",
+      key: "note",
       width: 210,
-      render: (content: string) => (
-        <span className="text-gray-700">{content}</span>
-      ),
+      render: (note: string) =>
+        note ? (
+          <span className="text-gray-700">{note}</span>
+        ) : (
+          <span className="text-gray-400">—</span>
+        ),
     },
     {
-      title: "Nhân viên",
+      title: "Thợ sửa xe",
       dataIndex: "staffNames",
       key: "staffNames",
       width: 140,
@@ -316,7 +319,7 @@ export function RepairHistoryPageClient({
             ))}
           </div>
         ) : (
-          <span className="text-gray-400">—</span>
+          <span className="text-gray-400">Chỉ sửa, không thay đồ</span>
         ),
     },
     {
@@ -400,7 +403,7 @@ export function RepairHistoryPageClient({
             <Input
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder="Tìm khách, biển số, nội dung..."
+              placeholder="Tìm khách, biển số, ghi chú..."
               allowClear
               prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
               className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"

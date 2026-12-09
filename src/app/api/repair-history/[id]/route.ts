@@ -96,7 +96,6 @@ export async function PUT(request: Request, context: RouteContext) {
       customerName,
       companyName,
       plate,
-      content,
       staffNames,
       parts,
       status,
@@ -127,7 +126,6 @@ export async function PUT(request: Request, context: RouteContext) {
           customerName,
           companyName,
           plate,
-          content,
           staffNames: cleanStaffNames,
           parts: stockResult.resolvedParts,
           status,
@@ -150,6 +148,14 @@ export async function PUT(request: Request, context: RouteContext) {
       item: serializeRepairHistory(updated),
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      const firstError = Object.values(error.errors)[0];
+      return NextResponse.json(
+        { message: firstError?.message || "Dữ liệu cập nhật không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
     console.error("PUT /api/repair-history/[id] error:", error);
     return NextResponse.json(
       { message: "Không thể cập nhật lần sửa chữa. Vui lòng thử lại." },

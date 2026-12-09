@@ -14,7 +14,6 @@ export interface IRepairHistory extends Document {
   customerName: string;
   companyName: string;
   plate: string;
-  content: string;
   staffNames: string[];
   parts: IRepairPart[];
   status: RepairStatus;
@@ -45,7 +44,6 @@ const RepairHistorySchema = new Schema<IRepairHistory>(
     customerName: { type: String, required: true, trim: true },
     companyName: { type: String, trim: true, default: "" },
     plate: { type: String, required: true, trim: true },
-    content: { type: String, required: true, trim: true },
     staffNames: { type: [String], default: [] },
     parts: { type: [RepairPartSchema], default: [] },
     status: {
@@ -67,6 +65,10 @@ RepairHistorySchema.index({ companyName: 1 });
 RepairHistorySchema.index({ status: 1 });
 RepairHistorySchema.index({ plate: 1 });
 RepairHistorySchema.index({ staffNames: 1 });
+
+if (process.env.NODE_ENV !== "production" && mongoose.models.RepairHistory) {
+  mongoose.deleteModel("RepairHistory");
+}
 
 export const RepairHistory: Model<IRepairHistory> =
   mongoose.models.RepairHistory ||

@@ -15,7 +15,6 @@ export interface RepairHistoryItem {
   customerName: string;
   companyName: string;
   plate: string;
-  content: string;
   staffNames: string[];
   parts: RepairPartItem[];
   status: RepairStatus;

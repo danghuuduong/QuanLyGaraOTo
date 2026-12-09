@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
@@ -91,7 +92,6 @@ export async function POST(request: Request) {
       customerName,
       companyName,
       plate,
-      content,
       staffNames,
       parts,
       status,
@@ -119,7 +119,6 @@ export async function POST(request: Request) {
         customerName,
         companyName,
         plate,
-        content,
         staffNames: cleanStaffNames,
         parts: stockResult.resolvedParts,
         status,
@@ -143,6 +142,14 @@ export async function POST(request: Request) {
       throw createError;
     }
   } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      const firstError = Object.values(error.errors)[0];
+      return NextResponse.json(
+        { message: firstError?.message || "Dữ liệu lần sửa chữa không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
     console.error("POST /api/repair-history error:", error);
     return NextResponse.json(
       { message: "Không thể thêm lần sửa chữa. Vui lòng thử lại." },

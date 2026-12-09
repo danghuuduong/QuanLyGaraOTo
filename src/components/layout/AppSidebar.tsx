@@ -18,15 +18,15 @@ import type { ReactNode } from "react";
 import { NAV_ITEMS } from "./navigation";
 
 const NAV_ICONS: Record<string, ReactNode> = {
-  overview: <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "xe-nha": <Car className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  kho: <Box className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "mua-ban-xe": <ArrowLeftRight className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "khach-hang": <Users className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "thu-chi": <CreditCard className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "lich-su-sua-chua": <History className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "nhan-vien": <UserCog className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-  "tai-khoan": <ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  overview: <LayoutGrid className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "xe-nha": <Car className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  kho: <Box className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "mua-ban-xe": <ArrowLeftRight className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "khach-hang": <Users className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "thu-chi": <CreditCard className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "lich-su-sua-chua": <History className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "nhan-vien": <UserCog className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  "tai-khoan": <ShieldCheck className="h-[14px] w-[14px]" strokeWidth={1.8} />,
 };
 
 interface AppSidebarProps {
