@@ -403,7 +403,7 @@ export function RepairHistoryPageClient({
             <Input
               value={localSearch}
               onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder="Tìm khách, biển số, ghi chú..."
+              placeholder="Nhập khách, Biển số, Công ty,.."
               allowClear
               prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
               className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
