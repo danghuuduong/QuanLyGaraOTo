@@ -6,6 +6,7 @@ import { DollarSign, HandCoins } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import type { EmployeeItem, SalaryTransactionType } from "@/types/employee";
+import { formatCurrencyVND } from "@/lib/format";
 
 interface SalaryTransactionModalProps {
   open: boolean;
@@ -84,7 +85,7 @@ export function SalaryTransactionModal({
 
       message.success(
         data.message ||
-          (isPayment ? "Thanh toán lương thành công." : "Tạm ứng lương thành công.")
+        (isPayment ? "Thanh toán lương thành công." : "Tạm ứng lương thành công.")
       );
       onClose();
       onSuccess();
@@ -104,7 +105,7 @@ export function SalaryTransactionModal({
       title={isPayment ? "Thanh toán lương" : "Tạm ứng lương"}
       subtitle={
         employee
-          ? `${employee.name} • Còn phải trả: ${remaining.toLocaleString("vi-VN")} đ`
+          ? `${employee.name} • Còn phải trả: ${formatCurrencyVND(remaining)}`
           : undefined
       }
       submitLabel={isPayment ? "Xác nhận thanh toán" : "Xác nhận tạm ứng"}

@@ -26,6 +26,7 @@ export interface SalaryTransactionItem {
   month: string;
   transactionDate: string;
   settledAmount?: number;
+  deductedAdvanceAmount?: number;
   note: string;
   createdAt: string;
 }

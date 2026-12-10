@@ -8,6 +8,8 @@ export interface ISalaryTransaction extends Document {
   amount: number;
   month: string; // YYYY-MM
   transactionDate: Date;
+  settledAmount: number;
+  deductedAdvanceAmount: number;
   note: string;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
@@ -43,6 +45,16 @@ const SalaryTransactionSchema = new Schema<ISalaryTransaction>(
       type: Date,
       required: true,
       default: Date.now,
+    },
+    settledAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    deductedAdvanceAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     note: {
       type: String,

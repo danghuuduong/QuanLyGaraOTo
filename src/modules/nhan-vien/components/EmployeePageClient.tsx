@@ -5,12 +5,14 @@ import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import {
   DollarSign,
+  Download,
   HandCoins,
   History,
   Pencil,
   Plus,
   Search,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
@@ -33,6 +35,7 @@ import { EmployeeModal } from "./EmployeeModal";
 import { EmployeeStatsCards } from "./EmployeeStatsCards";
 import { SalaryHistoryModal } from "./SalaryHistoryModal";
 import { SalaryTransactionModal } from "./SalaryTransactionModal";
+import { CalendarOutlined } from "@ant-design/icons";
 
 interface EmployeePageClientProps {
   initialData: EmployeesListResponse;
@@ -205,7 +208,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
 
   const columns: ColumnsType<EmployeeItem> = [
     {
-      title: "Nhân viên",
+      title: "Họ và tên",
       dataIndex: "name",
       key: "name",
       width: 210,
@@ -243,33 +246,33 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       title: "Chức vụ",
       dataIndex: "position",
       key: "position",
-      width: 170,
+      width: 122,
       render: (pos: EmployeePosition) => (
         <StatusTag tone={pos === "quan_ly" ? "warning" : "info"}>
           {EMPLOYEE_POSITION_LABELS[pos] ?? pos}
         </StatusTag>
       ),
     },
+    // {
+    //   title: "Ngày vào làm",
+    //   dataIndex: "joinedAt",
+    //   key: "joinedAt",
+    //   width: 130,
+    //   render: (val: string) => (
+    //     <span className="text-gray-700 tabular-nums">
+    //       {formatDateDDMMYYYY(val)}
+    //     </span>
+    //   ),
+    // },
     {
-      title: "Ngày vào làm",
-      dataIndex: "joinedAt",
-      key: "joinedAt",
-      width: 130,
-      render: (val: string) => (
-        <span className="text-gray-700 tabular-nums">
-          {formatDateDDMMYYYY(val)}
-        </span>
-      ),
-    },
-    {
-      title: "Lương cơ bản",
+      title: "Lương",
       dataIndex: "baseSalary",
       key: "baseSalary",
-      width: 145,
+      width: 80,
       align: "right",
       render: (salary: number) => (
         <span className="font-medium text-gray-900 tabular-nums">
-          {formatCurrencyVND(salary)} đ
+          {formatCurrencyVND(salary)}
         </span>
       ),
     },
@@ -277,86 +280,98 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       title: "Đã thanh toán",
       dataIndex: "paidAmount",
       key: "paidAmount",
-      width: 140,
+      width: 122,
       align: "right",
       render: (paid?: number) => (
         <span className="font-medium text-emerald-700 tabular-nums">
-          {formatCurrencyVND(paid ?? 0)} đ
+          {formatCurrencyVND(paid ?? 0)}
         </span>
       ),
     },
     {
-      title: "Đã tạm ứng",
+      title: "Tổng ứng",
       dataIndex: "advanceAmount",
       key: "advanceAmount",
       width: 140,
       align: "right",
       render: (adv?: number) => (
         <span className="font-medium text-amber-700 tabular-nums">
-          {formatCurrencyVND(adv ?? 0)} đ
+          {formatCurrencyVND(adv ?? 0)}
         </span>
       ),
     },
-    {
-      title: "Còn phải trả",
-      dataIndex: "remainingSalary",
-      key: "remainingSalary",
-      width: 145,
-      align: "right",
-      render: (remaining: number | undefined, record: EmployeeItem) => {
-        const val =
-          remaining ??
-          Math.max(
-            0,
-            record.baseSalary -
-              (record.paidAmount ?? 0) -
-              (record.advanceAmount ?? 0)
-          );
-        return (
-          <span className="font-semibold text-blue-700 tabular-nums">
-            {formatCurrencyVND(val)} đ
-          </span>
-        );
-      },
-    },
-    {
-      title: "Tài khoản",
-      dataIndex: "username",
-      key: "username",
-      width: 145,
-      render: (username: string) => (
-        <span className="text-gray-700">{username}</span>
-      ),
-    },
+    // {
+    //   title: "Còn phải trả",
+    //   dataIndex: "remainingSalary",
+    //   key: "remainingSalary",
+    //   width: 145,
+    //   align: "right",
+    //   render: (remaining: number | undefined, record: EmployeeItem) => {
+    //     const val =
+    //       remaining ??
+    //       Math.max(
+    //         0,
+    //         record.baseSalary -
+    //         (record.paidAmount ?? 0) -
+    //         (record.advanceAmount ?? 0)
+    //       );
+    //     return (
+    //       <span className="font-semibold text-blue-700 tabular-nums">
+    //         {formatCurrencyVND(val)}
+    //       </span>
+    //     );
+    //   },
+    // },
+    // {
+    //   title: "Tài khoản",
+    //   dataIndex: "username",
+    //   key: "username",
+    //   width: 145,
+    //   render: (username: string) => (
+    //     <span className="text-gray-700">{username}</span>
+    //   ),
+    // },
     {
       title: "Địa chỉ",
       dataIndex: "address",
       key: "address",
-      width: 190,
+      width: 155,
       render: (address: string) => (
-        <span className="text-gray-600">{address || "—"}</span>
+        <span
+          className="text-gray-600"
+          title={address || "Chưa có"}
+        >
+          {address && address.length > 14
+            ? address.slice(0, 14) + "..."
+            : address || "Chưa có"}
+        </span>
       ),
     },
     {
       title: "Thao tác",
       key: "actions",
-      width: 120,
+      width: 233,
       align: "center",
       render: (_value, record) => (
         <div
           className="flex items-center justify-center gap-1"
           onClick={(e) => e.stopPropagation()}
         >
-          <Tooltip title="Lương & ứng tiền">
+          <Tooltip title="Lương, nghỉ phép & ứng tiền">
             <button
               type="button"
-              aria-label={`Lương & ứng tiền ${record.name}`}
               onClick={() =>
                 setSalaryHistoryModal({ open: true, employee: record })
               }
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-emerald-600 transition-colors hover:bg-emerald-50"
+              className="cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px] 
+              border border-emerald-200 bg-emerald-50 px-2
+               text-emerald-600 transition-colors hover:border-emerald-300
+                hover:bg-emerald-100"
             >
-              <DollarSign className="h-3.5 w-3.5" />
+              <span className="flex flex-col">
+                <span className="text-xs font-medium">Lương & Ứng</span>
+                <span className="text-xs font-medium">Nghỉ Phép</span>
+              </span>
             </button>
           </Tooltip>
 
@@ -435,15 +450,23 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
               ]}
             />
           </div>
+          <div className="flex align-center gap-2">
+            <AppButton
+              icon={<Download className="h-4 w-4" />}
+              className=" !bg-green-500 !text-white"
+            >
+              Xuất file
+            </AppButton>
 
-          <AppButton
-            variant="primary"
-            icon={<Plus className="h-4 w-4" />}
-            onClick={openCreateModal}
-            className="!h-[38px] !px-4"
-          >
-            Thêm nhân viên
-          </AppButton>
+            <AppButton
+              variant="primary"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={openCreateModal}
+              className="!h-[38px] !px-4"
+            >
+              Tạo nhân viên
+            </AppButton>
+          </div>
         </div>
 
         <DataTable<EmployeeItem>

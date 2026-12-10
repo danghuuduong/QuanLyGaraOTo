@@ -1,10 +1,5 @@
-import { PlaceholderPage } from "@/components/common/PlaceholderPage";
+import { OverviewPageClient } from "@/modules/tong-quan/components/OverviewPageClient";
 
 export default function OverviewPage() {
-  return (
-    <PlaceholderPage
-      title="Tổng quan"
-      description="Trang tổng quan hệ thống quản lý xưởng xe sẽ được cập nhật ở giai đoạn tiếp theo."
-    />
-  );
+  return <OverviewPageClient />;
 }

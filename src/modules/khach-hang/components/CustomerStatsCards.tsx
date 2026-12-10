@@ -2,6 +2,7 @@
 
 import { Building2, User, Users } from "lucide-react";
 import type { CustomerStats } from "@/types/customer";
+import { formatCurrencyVND } from "@/lib/format";
 
 interface CustomerStatsCardsProps {
   stats: CustomerStats;
@@ -26,7 +27,7 @@ export function CustomerStatsCards({ stats, soCongTy, tongdoanhthu }: CustomerSt
     {
       key: "doanhthu",
       label: "Tổng Doanh thu",
-      value: `${tongdoanhthu.toLocaleString("vi-VN")} đ`,
+      value: formatCurrencyVND(tongdoanhthu),
       icon: <User className="h-5 w-5 text-[#05f211]" strokeWidth={1.8} />,
     },
   ];

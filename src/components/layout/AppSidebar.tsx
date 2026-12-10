@@ -40,11 +40,14 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
   return (
     <div className="flex h-full flex-col bg-white">
       <div
-        className={`flex h-16 shrink-0 items-center border-b border-[#F0F1F3] ${collapsed ? "justify-center px-2" : "gap-2.5 px-4"
+        className={`flex h-14 shrink-0 items-center border-b border-[#F0F1F3] ${collapsed ? "justify-center px-2" : "gap-2.5 px-4"
           }`}
       >
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#F25C05] text-white shadow-xs">
-          <Car className="h-[18px] w-[18px]" strokeWidth={2} />
+          <Car
+            className="h-[18px] w-[18px] animate-[carMove_2s_ease-in-out_infinite]"
+            strokeWidth={2}
+          />
         </div>
         {!collapsed ? (
           <span className="truncate text-[15px] font-semibold tracking-tight text-gray-900">
@@ -55,37 +58,69 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {NAV_ITEMS.map((item) => {
+          const disabled = item.isHide === true;
+
           const isActive =
-            item.href === "/"
+            !disabled &&
+            (item.href === "/"
               ? pathname === "/"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              : pathname === item.href ||
+              pathname.startsWith(`${item.href}/`));
 
           const linkEl = (
             <Link
               key={item.key}
-              href={item.href}
-              onClick={onNavigate}
+              href={disabled ? "#" : item.href}
+              onClick={(e) => {
+                if (disabled) {
+                  e.preventDefault();
+                  return;
+                }
+                onNavigate?.();
+              }}
+              aria-disabled={disabled}
+              tabIndex={disabled ? -1 : 0}
               className={`flex items-center rounded-[8px] py-2.5 text-[14px] transition-colors ${collapsed ? "justify-center px-0" : "gap-3 px-3"
-                } ${isActive
-                  ? "!bg-[#FEEFE6] font-medium text-[#F25C05]"
-                  : "font-normal text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                } ${disabled
+                  ? "!cursor-not-allowed opacity-50"
+                  : isActive
+                    ? "!bg-[#FEEFE6] font-medium text-[#F25C05]"
+                    : "font-normal text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                 }`}
             >
-              <span className={isActive ? "text-[#F25C05]" : "text-gray-500"}>
+              <span
+                className={
+                  disabled
+                    ? "text-gray-400"
+                    : isActive
+                      ? "text-[#F25C05]"
+                      : "text-gray-500"
+                }
+              >
                 {NAV_ICONS[item.key]}
               </span>
-              {!collapsed ? (
+
+              {!collapsed && (
                 <span
-                  className={`truncate ${isActive ? "text-[#F25C05]" : "text-gray-700"}`}
+                  className={`truncate ${disabled
+                    ? "text-gray-400"
+                    : isActive
+                      ? "text-[#F25C05]"
+                      : "text-gray-700"
+                    }`}
                 >
                   {item.label}
                 </span>
-              ) : null}
+              )}
             </Link>
           );
 
           return collapsed ? (
-            <Tooltip key={item.key} title={item.label} placement="right">
+            <Tooltip
+              key={item.key}
+              title={disabled ? `${item.label} (Chưa khả dụng)` : item.label}
+              placement="right"
+            >
               {linkEl}
             </Tooltip>
           ) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCurrencyVND } from "@/lib/format";
 import { App, Form, Input, Modal } from "antd";
 import { useEffect, useState } from "react";
 
@@ -140,7 +141,7 @@ export function CompanyModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Form.Item label="Tổng doanh thu">
             <Input
-              value={`${(editingCompany?.totalRevenue ?? 0).toLocaleString("vi-VN")} đ`}
+              value={formatCurrencyVND(editingCompany?.totalRevenue ?? 0)}
               disabled
             />
           </Form.Item>

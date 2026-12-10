@@ -9,7 +9,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
-import { formatDateDDMMYYYY } from "@/lib/format";
+import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
 import type { CustomerItem, CustomersListResponse } from "@/types/customer";
 import { CompanyModal, type CompanySummaryItem } from "./CompanyModal";
 import { CustomerModal } from "./CustomerModal";
@@ -274,7 +274,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       align: "right",
       render: (revenue?: number) => (
         <span className="font-bold text-emerald-600 tabular-nums">
-          {(revenue ?? 0).toLocaleString("vi-VN")} đ
+          {formatCurrencyVND(revenue ?? 0)}
         </span>
       ),
     },
@@ -376,7 +376,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       align: "right",
       render: (value: number) => (
         <span className="font-bold text-emerald-700 tabular-nums">
-          {value.toLocaleString("vi-VN")} đ
+          {formatCurrencyVND(value)}
         </span>
       ),
     },

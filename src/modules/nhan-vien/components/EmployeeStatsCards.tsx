@@ -2,6 +2,7 @@
 
 import { Banknote, CheckCircle2, Clock, HandCoins } from "lucide-react";
 import type { EmployeeStats } from "@/types/employee";
+import { formatCurrencyVND } from "@/lib/format";
 
 interface EmployeeStatsCardsProps {
   stats: EmployeeStats;
@@ -11,28 +12,29 @@ export function EmployeeStatsCards({ stats }: EmployeeStatsCardsProps) {
   const cards = [
     {
       key: "totalBaseSalary",
-      label: "Tổng lương phải trả",
-      value: `${(stats.totalBaseSalary ?? 0).toLocaleString("vi-VN")} đ`,
+      label: "Tổng lương nhân viên",
+      value: formatCurrencyVND(stats.totalBaseSalary ?? 0),
       icon: <Banknote className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
     {
       key: "totalPaidAmount",
       label: "Tổng đã thanh toán",
-      value: `${(stats.totalPaidAmount ?? 0).toLocaleString("vi-VN")} đ`,
+      value: formatCurrencyVND(stats.totalPaidAmount ?? 0),
+
       icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={1.8} />,
     },
     {
       key: "totalAdvanceAmount",
-      label: "Tổng đã tạm ứng",
-      value: `${(stats.totalAdvanceAmount ?? 0).toLocaleString("vi-VN")} đ`,
+      label: "Tổng đã ứng lương",
+      value: formatCurrencyVND(stats.totalAdvanceAmount ?? 0),
       icon: <HandCoins className="h-5 w-5 text-amber-600" strokeWidth={1.8} />,
     },
-    {
-      key: "totalRemainingSalary",
-      label: "Còn phải trả",
-      value: `${(stats.totalRemainingSalary ?? 0).toLocaleString("vi-VN")} đ`,
-      icon: <Clock className="h-5 w-5 text-blue-600" strokeWidth={1.8} />,
-    },
+    // {
+    //   key: "totalRemainingSalary",
+    //   label: "Còn phải trả",
+    //   value: formatCurrencyVND(stats.totalRemainingSalary ?? 0),
+    //   icon: <Clock className="h-5 w-5 text-blue-600" strokeWidth={1.8} />,
+    // },
   ];
 
   return (

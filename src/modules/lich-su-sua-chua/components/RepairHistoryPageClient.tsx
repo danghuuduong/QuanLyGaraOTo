@@ -10,7 +10,7 @@ import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
-import { formatDateDDMMYYYY } from "@/lib/format";
+import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
 import type {
   RepairHistoryItem,
   RepairHistoryListResponse,
@@ -344,7 +344,7 @@ export function RepairHistoryPageClient({
           <span className="text-gray-400">Chưa thanh toán</span>
         ) : (
           <span className="font-medium text-emerald-700">
-            {paidAmount.toLocaleString("vi-VN")} đ
+            {formatCurrencyVND(paidAmount)}
           </span>
         ),
     },

@@ -358,11 +358,21 @@ export function EmployeeModal({
               </span>
             }
             rules={[
-              { required: true, message: "Vui lòng nhập tài khoản đăng nhập" },
-              { min: 3, message: "Tài khoản tối thiểu 3 ký tự" },
               {
-                pattern: /^\S+$/,
-                message: "Tài khoản không được chứa khoảng trắng",
+                validator: (_rule, val: string | undefined) => {
+                  if (!val || val.trim().length === 0) return Promise.resolve();
+                  if (val.trim().length < 3) {
+                    return Promise.reject(
+                      new Error("Tài khoản tối thiểu 3 ký tự")
+                    );
+                  }
+                  if (!/^\S+$/.test(val)) {
+                    return Promise.reject(
+                      new Error("Tài khoản không được chứa khoảng trắng")
+                    );
+                  }
+                  return Promise.resolve();
+                },
               },
             ]}
             className="!mb-1"
@@ -377,23 +387,20 @@ export function EmployeeModal({
                 {isEdit ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu"}
               </span>
             }
-            rules={
-              isEdit
-                ? [
-                  {
-                    validator: (_rule, val: string | undefined) => {
-                      if (!val || val.length >= 6) return Promise.resolve();
-                      return Promise.reject(
-                        new Error("Mật khẩu mới tối thiểu 6 ký tự")
-                      );
-                    },
-                  },
-                ]
-                : [
-                  { required: true, message: "Vui lòng nhập mật khẩu" },
-                  { min: 6, message: "Mật khẩu tối thiểu 6 ký tự" },
-                ]
-            }
+            rules={[
+              {
+                validator: (_rule, val: string | undefined) => {
+                  if (!val || val.length >= 6) return Promise.resolve();
+                  return Promise.reject(
+                    new Error(
+                      isEdit
+                        ? "Mật khẩu mới tối thiểu 6 ký tự"
+                        : "Mật khẩu tối thiểu 6 ký tự"
+                    )
+                  );
+                },
+              },
+            ]}
             className="!mb-1"
           >
             <Input.Password

@@ -7,6 +7,20 @@ export function formatDateDDMMYYYY(value?: string | Date | null): string {
   return parsed.format("DD/MM/YYYY");
 }
 
-export function formatCurrencyVND(value: number): string {
-  return new Intl.NumberFormat("vi-VN").format(value);
+
+export function formatCurrencyVND(amount: number): string {
+  if (amount >= 1_000_000) {
+    const tr = Math.floor(amount / 1_000_000);
+    const remainder = Math.floor((amount % 1_000_000) / 1_000);
+
+    return remainder > 0 ? `${tr}Tr${remainder}` : `${tr}Tr `;
+  }
+
+  if (amount >= 1_000) {
+    const k = Math.floor(amount / 1_000);
+    return `${k}K`;
+  }
+
+  return `${amount.toLocaleString("vi-VN")} đ`;
 }
+

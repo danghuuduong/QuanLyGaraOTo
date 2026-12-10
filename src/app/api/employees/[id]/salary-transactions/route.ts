@@ -19,6 +19,12 @@ const createTransactionSchema = z.object({
     .string()
     .refine((val) => !Number.isNaN(Date.parse(val)), "Ngày giao dịch không hợp lệ"),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional().default(""),
+  deductAdvanceAmount: z.coerce
+    .number()
+    .finite("Số tiền trừ ứng không hợp lệ")
+    .min(0, "Số tiền trừ ứng không được âm")
+    .optional()
+    .default(0),
 });
 
 export async function GET(
@@ -87,6 +93,8 @@ export async function GET(
         amount: doc.amount,
         month: doc.month,
         transactionDate: doc.transactionDate.toISOString(),
+        settledAmount: doc.settledAmount ?? 0,
+        deductedAdvanceAmount: doc.deductedAdvanceAmount ?? 0,
         note: doc.note ?? "",
         createdAt: doc.createdAt.toISOString(),
       })),
@@ -147,7 +155,29 @@ export async function POST(
       );
     }
 
-    const { type, amount, month, transactionDate, note } = parsed.data;
+    const { type, amount, month, transactionDate, note, deductAdvanceAmount } = parsed.data;
+
+    let actualDeducted = 0;
+    if (type === "payment" && deductAdvanceAmount > 0) {
+      const unpaidAdvances = await SalaryTransaction.find({
+        employeeId: new mongoose.Types.ObjectId(id),
+        type: "advance",
+      }).sort({ transactionDate: 1, createdAt: 1 });
+
+      let remainingToDeduct = deductAdvanceAmount;
+      for (const adv of unpaidAdvances) {
+        if (remainingToDeduct <= 0) break;
+        const currentSettled = adv.settledAmount ?? 0;
+        const advRemaining = adv.amount - currentSettled;
+        if (advRemaining <= 0) continue;
+
+        const deductHere = Math.min(advRemaining, remainingToDeduct);
+        adv.settledAmount = currentSettled + deductHere;
+        await adv.save();
+        actualDeducted += deductHere;
+        remainingToDeduct -= deductHere;
+      }
+    }
 
     const created = await SalaryTransaction.create({
       employeeId: new mongoose.Types.ObjectId(id),
@@ -155,6 +185,8 @@ export async function POST(
       amount,
       month,
       transactionDate: new Date(transactionDate),
+      settledAmount: 0,
+      deductedAdvanceAmount: actualDeducted,
       note,
       createdBy: session.user.id,
     });
@@ -172,6 +204,8 @@ export async function POST(
           amount: created.amount,
           month: created.month,
           transactionDate: created.transactionDate.toISOString(),
+          settledAmount: created.settledAmount ?? 0,
+          deductedAdvanceAmount: created.deductedAdvanceAmount ?? 0,
           note: created.note ?? "",
           createdAt: created.createdAt.toISOString(),
         },
