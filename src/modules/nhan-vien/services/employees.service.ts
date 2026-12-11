@@ -221,11 +221,29 @@ export async function queryEmployees({
       {
         $group: {
           _id: { employeeId: "$employeeId", type: "$type" },
-          total: { $sum: "$amount" },
+          total: {
+            $sum: {
+              $cond: [
+                { $eq: ["$type", "payment"] },
+                {
+                  $max: [
+                    0,
+                    {
+                      $subtract: [
+                        "$amount",
+                        { $ifNull: ["$deductedAdvanceAmount", 0] },
+                      ],
+                    },
+                  ],
+                },
+                "$amount",
+              ],
+            },
+          },
         },
       },
     ]),
-    Employee.find({}, { baseSalary: 1 }).lean(),
+    Employee.find({}, { baseSalary: 1, totalAdvanceAmount: 1 }).lean(),
   ]);
 
   const paidMap = new Map<string, number>();
@@ -248,20 +266,19 @@ export async function queryEmployees({
   for (const emp of allEmployeesSalary) {
     const empId = emp._id.toString();
     const base = emp.baseSalary ?? 0;
-    const paid = paidMap.get(empId) ?? 0;
-    const adv = advanceMap.get(empId) ?? 0;
+    const adv = emp.totalAdvanceAmount ?? 0;
+    const paid = (paidMap.get(empId) ?? 0) + adv;
     totalBaseSalary += base;
     totalPaidAmount += paid;
     totalAdvanceAmount += adv;
-    totalRemainingSalary += base - paid - adv;
+    totalRemainingSalary += base - paid;
   }
 
   const items = docs.map((doc) => {
     const serialized = serializeEmployee(doc);
-    const paidAmount = paidMap.get(serialized.id) ?? 0;
-    const advanceAmount = advanceMap.get(serialized.id) ?? 0;
-    const remainingSalary =
-      serialized.baseSalary - paidAmount - advanceAmount;
+    const advanceAmount = doc.totalAdvanceAmount ?? 0;
+    const paidAmount = (paidMap.get(serialized.id) ?? 0) + advanceAmount;
+    const remainingSalary = serialized.baseSalary - paidAmount;
     return {
       ...serialized,
       paidAmount,

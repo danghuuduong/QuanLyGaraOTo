@@ -10,6 +10,7 @@ export interface IEmployee extends Document {
   position: EmployeePosition;
   joinedAt: Date;
   baseSalary: number;
+  totalAdvanceAmount: number;
   address: string;
   avatar: string;
   username: string;
@@ -31,6 +32,7 @@ const EmployeeSchema = new Schema<IEmployee>(
     },
     joinedAt: { type: Date, required: true, default: Date.now },
     baseSalary: { type: Number, required: true, min: 0, default: 0 },
+    totalAdvanceAmount: { type: Number, min: 0, default: 0 },
     address: { type: String, trim: true, default: "" },
     avatar: { type: String, trim: true, default: "" },
     username: { type: String, required: true, trim: true },

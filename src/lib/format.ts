@@ -9,18 +9,21 @@ export function formatDateDDMMYYYY(value?: string | Date | null): string {
 
 
 export function formatCurrencyVND(amount: number): string {
+  if (amount >= 1_000_000_000) {
+    const ti = Math.floor(amount / 1_000_000_000);
+    const tr = Math.floor((amount % 1_000_000_000) / 1_000_000);
+    return tr > 0 ? `${ti}Tỉ${String(tr).padStart(3, "0")}` : `${ti}Tỉ`;
+  }
+
   if (amount >= 1_000_000) {
     const tr = Math.floor(amount / 1_000_000);
-    const remainder = Math.floor((amount % 1_000_000) / 1_000);
-
-    return remainder > 0 ? `${tr}Tr${remainder}` : `${tr}Tr `;
+    const k = Math.floor((amount % 1_000_000) / 1_000);
+    return k > 0 ? `${tr}Tr${String(k).padStart(3, "0")}` : `${tr}Tr`;
   }
 
   if (amount >= 1_000) {
-    const k = Math.floor(amount / 1_000);
-    return `${k}K`;
+    return `${Math.floor(amount / 1_000)}K`;
   }
 
   return `${amount.toLocaleString("vi-VN")} đ`;
 }
-

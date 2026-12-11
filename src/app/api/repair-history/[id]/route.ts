@@ -5,6 +5,8 @@ import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { RepairHistory } from "@/models/RepairHistory";
+import { StockExportHistory } from "@/models/StockExportHistory";
+import { Transaction } from "@/models/Transaction";
 import {
   repairHistoryPayloadSchema,
   resolveAndAdjustPartsStock,
@@ -200,23 +202,67 @@ export async function PUT(request: Request, context: RouteContext) {
       );
     }
 
-    const updated = await RepairHistory.findByIdAndUpdate(
-      id,
-      {
-        $set: {
-          customerName,
-          companyName,
-          plate,
-          staffNames: cleanStaffNames,
-          parts: stockResult.resolvedParts,
-          status,
-          repairedAt: new Date(repairedAt),
-          paidAmount,
-          note,
+    const dbSession = await mongoose.startSession();
+    let updated: Awaited<ReturnType<typeof RepairHistory.findByIdAndUpdate>> = null;
+
+    await dbSession.withTransaction(async () => {
+      updated = await RepairHistory.findByIdAndUpdate(
+        id,
+        {
+          $set: {
+            customerName,
+            companyName,
+            plate,
+            staffNames: cleanStaffNames,
+            parts: stockResult.resolvedParts,
+            status,
+            repairedAt: new Date(repairedAt),
+            paidAmount,
+            note,
+          },
         },
-      },
-      { returnDocument: "after" }
-    ).lean();
+        { returnDocument: "after", session: dbSession }
+      ).lean();
+
+      if (updated) {
+        await Transaction.findOneAndUpdate(
+          { source: "repair", sourceId: id },
+          {
+            $set: {
+              type: "thu",
+              amount: paidAmount ?? 0,
+              date: new Date(repairedAt),
+              note: note || `Sửa xe ${plate} - ${customerName}`,
+              createdBy: session.user.id,
+            },
+          },
+          { upsert: true, session: dbSession }
+        );
+
+        await StockExportHistory.findOneAndUpdate(
+          { sourceId: id },
+          {
+            $set: {
+              date: new Date(repairedAt),
+              customerName,
+              plate,
+              companyName,
+              staffNames: cleanStaffNames,
+              note: note ?? "",
+              items: stockResult.resolvedParts.map((p) => ({
+                materialId: p.materialId,
+                code: p.code,
+                name: p.name,
+                qty: p.qty,
+              })),
+            },
+          },
+          { upsert: true, session: dbSession }
+        );
+      }
+    });
+
+    await dbSession.endSession();
 
     if (!updated) {
       return NextResponse.json(
@@ -279,15 +325,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
       );
     }
 
-    if (deleted.parts && deleted.parts.length > 0) {
-      await resolveAndAdjustPartsStock({
-        nextParts: [],
-        previousParts: deleted.parts,
-      });
-    }
-
     return NextResponse.json({
-      message: "Đã xóa lần sửa chữa và hoàn lại tồn kho vật tư.",
+      message: "Đã xóa nhật ký sửa chữa.",
     });
   } catch (error) {
     console.error("DELETE /api/repair-history/[id] error:", error);

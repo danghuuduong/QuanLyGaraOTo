@@ -277,7 +277,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       ),
     },
     {
-      title: "Đã thanh toán",
+      title: "Tổng tiền đã lấy",
       dataIndex: "paidAmount",
       key: "paidAmount",
       width: 122,
@@ -357,23 +357,21 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           className="flex items-center justify-center gap-1"
           onClick={(e) => e.stopPropagation()}
         >
-          <Tooltip title="Lương, nghỉ phép & ứng tiền">
-            <button
-              type="button"
-              onClick={() =>
-                setSalaryHistoryModal({ open: true, employee: record })
-              }
-              className="cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px] 
+          <button
+            type="button"
+            onClick={() =>
+              setSalaryHistoryModal({ open: true, employee: record })
+            }
+            className="cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px] 
               border border-emerald-200 bg-emerald-50 px-2
                text-emerald-600 transition-colors hover:border-emerald-300
                 hover:bg-emerald-100"
-            >
-              <span className="flex flex-col">
-                <span className="text-xs font-medium">Lương & Ứng</span>
-                <span className="text-xs font-medium">Nghỉ Phép</span>
-              </span>
-            </button>
-          </Tooltip>
+          >
+            <span className="flex flex-col">
+              <span className="text-xs font-medium">Lương & Ứng</span>
+              <span className="text-xs font-medium">Nghỉ Phép</span>
+            </span>
+          </button>
 
           <Tooltip title="Chỉnh sửa">
             <button

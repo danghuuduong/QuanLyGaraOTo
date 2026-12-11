@@ -63,7 +63,6 @@ export async function PUT(request: Request, context: RouteContext) {
           name,
           codeNormalized: code.toLowerCase(),
           nameNormalized: name.toLowerCase(),
-          stock: quantity,
           importPrice,
           lastImportedAt: new Date(importedAt),
           note,

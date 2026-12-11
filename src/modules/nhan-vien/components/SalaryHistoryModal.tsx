@@ -153,7 +153,7 @@ export function SalaryHistoryModal({
       const unpaidDeduction = unpaidLeaveCount * dailyRate;
 
       const remaining = Math.max(0, base - paid);
-      const isPaidOff = base > 0 && paid + unpaidDeduction >= base;
+      const isPaidOff = paid > 0 || (base > 0 && paid + unpaidDeduction >= base);
       map.set(m, {
         paid,
         advance,
@@ -320,7 +320,10 @@ export function SalaryHistoryModal({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             type: "payment",
-            amount: Number(values.amount),
+            amount: Math.max(
+              0,
+              Number(values.amount) - selectedMonthStats.unpaidDeduction
+            ),
             deductAdvanceAmount: Number(values.deductAdvanceAmount ?? 0),
             month: monthStr,
             transactionDate: values.transactionDate
@@ -457,17 +460,6 @@ export function SalaryHistoryModal({
         }
         return (
           <div className="flex items-center justify-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setEditingTxId(record.id);
-                setEditingAmount(record.amount);
-              }}
-              className="cursor-pointer rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-blue-600"
-              title="Sửa tiền"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
             <Popconfirm
               title="Xoá lần ứng này?"
               okText="Xoá"
@@ -562,8 +554,8 @@ export function SalaryHistoryModal({
                               }`}
                           >
                             {stat.isPaidOff
-                              ? "Đã nhận"
-                              : `Còn: ${formatCurrencyVND(stat.remaining)} `}
+                              ? `Đã nhận `
+                              : `Chưa trả lương`}
                           </span>
                         </button>
                       );

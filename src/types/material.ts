@@ -9,6 +9,7 @@ export interface MaterialItem {
   unit: string;
   stock: number;
   importPrice: number;
+  totalPurchased?: number;
   minStock: number;
   lastImportedAt: string;
   note: string;

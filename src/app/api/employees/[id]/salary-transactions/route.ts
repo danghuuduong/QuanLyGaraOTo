@@ -5,6 +5,7 @@ import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Employee } from "@/models/Employee";
 import { SalaryTransaction } from "@/models/SalaryTransaction";
+import { Transaction } from "@/models/Transaction";
 
 const createTransactionSchema = z.object({
   type: z.enum(["payment", "advance"]),
@@ -179,17 +180,60 @@ export async function POST(
       }
     }
 
-    const created = await SalaryTransaction.create({
-      employeeId: new mongoose.Types.ObjectId(id),
-      type,
-      amount,
-      month,
-      transactionDate: new Date(transactionDate),
-      settledAmount: 0,
-      deductedAdvanceAmount: actualDeducted,
-      note,
-      createdBy: session.user.id,
+    const dbSession = await mongoose.startSession();
+    let createdDoc: Awaited<ReturnType<typeof SalaryTransaction.create>>[number] | null = null;
+
+    await dbSession.withTransaction(async () => {
+      const [created] = await SalaryTransaction.create(
+        [
+          {
+            employeeId: new mongoose.Types.ObjectId(id),
+            type,
+            amount,
+            month,
+            transactionDate: new Date(transactionDate),
+            settledAmount: 0,
+            deductedAdvanceAmount: actualDeducted,
+            note,
+            createdBy: session.user.id,
+          },
+        ],
+        { session: dbSession }
+      );
+      createdDoc = created;
+
+      const source = type === "payment" ? "salary" : "advance";
+      const txAmount =
+        type === "payment" ? Math.max(0, amount - actualDeducted) : amount;
+
+      if (type === "advance") {
+        await Employee.findByIdAndUpdate(
+          id,
+          { $inc: { totalAdvanceAmount: amount } },
+          { session: dbSession }
+        );
+      }
+
+      await Transaction.create(
+        [
+          {
+            type: "chi",
+            source,
+            sourceId: created._id.toString(),
+            amount: txAmount,
+            date: new Date(transactionDate),
+            note:
+              note ||
+              `${type === "payment" ? "Thanh toán lương" : "Tạm ứng lương"} - ${employee.name} (${month})`,
+            createdBy: session.user.id,
+          },
+        ],
+        { session: dbSession }
+      );
     });
+
+    await dbSession.endSession();
+    const created = createdDoc!;
 
     return NextResponse.json(
       {
@@ -215,7 +259,10 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/employees/[id]/salary-transactions error:", error);
     return NextResponse.json(
-      { message: "Không thể lưu giao dịch lương." },
+      {
+        message: "Không thể lưu giao dịch lương.",
+        detail: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 }
     );
   }

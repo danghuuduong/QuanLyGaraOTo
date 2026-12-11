@@ -4,6 +4,8 @@ import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { RepairHistory } from "@/models/RepairHistory";
+import { StockExportHistory } from "@/models/StockExportHistory";
+import { Transaction } from "@/models/Transaction";
 import {
   queryRepairHistories,
   repairHistoryPayloadSchema,
@@ -116,23 +118,73 @@ export async function POST(request: Request) {
     }
 
     try {
-      const created = await RepairHistory.create({
-        customerName,
-        companyName,
-        plate,
-        staffNames: cleanStaffNames,
-        parts: stockResult.resolvedParts,
-        status,
-        repairedAt: new Date(repairedAt),
-        paidAmount,
-        note,
-        createdBy: session.user.id,
+      const dbSession = await mongoose.startSession();
+      let createdDoc: Awaited<ReturnType<typeof RepairHistory.create>>[number] | null = null;
+
+      await dbSession.withTransaction(async () => {
+        const [created] = await RepairHistory.create(
+          [
+            {
+              customerName,
+              companyName,
+              plate,
+              staffNames: cleanStaffNames,
+              parts: stockResult.resolvedParts,
+              status,
+              repairedAt: new Date(repairedAt),
+              paidAmount,
+              note,
+              createdBy: session.user.id,
+            },
+          ],
+          { session: dbSession }
+        );
+        createdDoc = created;
+
+        await Transaction.findOneAndUpdate(
+          { source: "repair", sourceId: created._id.toString() },
+          {
+            $set: {
+              type: "thu",
+              amount: paidAmount ?? 0,
+              date: new Date(repairedAt),
+              note: note || `Sửa xe ${plate} - ${customerName}`,
+              createdBy: session.user.id,
+            },
+          },
+          { upsert: true, session: dbSession }
+        );
+
+        if (stockResult.resolvedParts.length > 0) {
+          await StockExportHistory.findOneAndUpdate(
+            { sourceId: created._id.toString() },
+            {
+              $set: {
+                date: new Date(repairedAt),
+                customerName,
+                plate,
+                companyName,
+                staffNames: cleanStaffNames,
+                note: note ?? "",
+                items: stockResult.resolvedParts.map((p) => ({
+                  materialId: p.materialId,
+                  code: p.code,
+                  name: p.name,
+                  qty: p.qty,
+                })),
+              },
+            },
+            { upsert: true, session: dbSession }
+          );
+        }
       });
+
+      await dbSession.endSession();
 
       return NextResponse.json(
         {
           message: "Thêm lần sửa chữa thành công.",
-          item: serializeRepairHistory(created),
+          item: serializeRepairHistory(createdDoc!),
         },
         { status: 201 }
       );

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { getMaterialStatus } from "@/lib/material-status";
 import { Material } from "@/models/Material";
+import { StockReceipt } from "@/models/StockReceipt";
 import type { KhoTab, MaterialItem, MaterialsListResponse } from "@/types/material";
 
 export interface MaterialsQueryInput {
@@ -126,24 +127,49 @@ export async function queryMaterials({
 
   const skip = (page - 1) * pageSize;
 
-  const [docs, total, totalMaterials, lowStockCount, outOfStockCount] =
-    await Promise.all([
-      Material.find(filter)
-        .sort({ lastImportedAt: -1, createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize)
-        .lean(),
-      Material.countDocuments(filter),
-      Material.countDocuments({}),
-      Material.countDocuments({
-        stock: { $gt: 0 },
-        $expr: { $lte: ["$stock", "$minStock"] },
-      }),
-      Material.countDocuments({ stock: { $lte: 0 } }),
-    ]);
+  const [
+    docs,
+    total,
+    totalMaterials,
+    lowStockCount,
+    outOfStockCount,
+    purchaseAgg,
+  ] = await Promise.all([
+    Material.find(filter)
+      .sort({ lastImportedAt: -1, createdAt: -1 })
+      .skip(skip)
+      .limit(pageSize)
+      .lean(),
+    Material.countDocuments(filter),
+    Material.countDocuments({}),
+    Material.countDocuments({
+      stock: { $gt: 0 },
+      $expr: { $lte: ["$stock", "$minStock"] },
+    }),
+    Material.countDocuments({ stock: { $lte: 0 } }),
+    StockReceipt.aggregate<{ _id: unknown; totalPurchased: number }>([
+      {
+        $group: {
+          _id: "$materialId",
+          totalPurchased: { $sum: { $multiply: ["$quantity", "$importPrice"] } },
+        },
+      },
+    ]),
+  ]);
+
+  const purchasedMap = new Map<string, number>();
+  for (const row of purchaseAgg) {
+    purchasedMap.set(String(row._id), row.totalPurchased ?? 0);
+  }
 
   return {
-    items: docs.map(serializeMaterial),
+    items: docs.map((doc) => {
+      const serialized = serializeMaterial(doc);
+      return {
+        ...serialized,
+        totalPurchased: purchasedMap.get(serialized.id) ?? 0,
+      };
+    }),
     total,
     page,
     pageSize,

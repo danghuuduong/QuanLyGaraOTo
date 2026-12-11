@@ -1,6 +1,6 @@
 "use client";
 
-import { App, Card, Input, Segmented, Tooltip } from "antd";
+import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,6 +15,25 @@ import type { KhoTab, MaterialItem, MaterialsListResponse } from "@/types/materi
 import { ImportStockModal, type MaterialModalMode } from "./ImportStockModal";
 import { KhoStatsCards } from "./KhoStatsCards";
 
+interface StockExportHistoryItem {
+  id: string;
+  sourceId: string;
+  date: string;
+  customerName: string;
+  plate: string;
+  companyName: string;
+  staffNames: string[];
+  note: string;
+  items: {
+    materialId: string;
+    code: string;
+    name: string;
+    qty: number;
+  }[];
+}
+
+type KhoViewTab = KhoTab | "export_history";
+
 interface KhoPageClientProps {
   initialData: MaterialsListResponse;
 }
@@ -24,7 +43,17 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   const { headerSearch } = useHeaderSearch();
 
   const [data, setData] = useState<MaterialsListResponse>(initialData);
-  const [tab, setTab] = useState<KhoTab>("all");
+  const [activeTab, setActiveTab] = useState<"materials" | "export_history">(
+    "materials"
+  );
+  const [statusFilter, setStatusFilter] = useState<KhoTab>("all");
+  const [exportData, setExportData] = useState<{
+    items: StockExportHistoryItem[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }>({ items: [], total: 0, page: 1, pageSize: 10 });
+  const [exportLoading, setExportLoading] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
   const [pageSize, setPageSize] = useState(initialData.pageSize);
@@ -40,6 +69,49 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   const isFirstRender = useRef(true);
 
   const effectiveSearch = (localSearch || headerSearch).trim();
+
+  const fetchExportHistory = useCallback(
+    async (params: {
+      nextPage: number;
+      nextPageSize: number;
+      nextSearch: string;
+    }) => {
+      setExportLoading(true);
+      try {
+        const searchParams = new URLSearchParams({
+          page: String(params.nextPage),
+          pageSize: String(params.nextPageSize),
+          search: params.nextSearch,
+        });
+        const response = await fetch(
+          `/api/kho/lich-su-xuat-kho?${searchParams.toString()}`,
+          { cache: "no-store" }
+        );
+        const payload = (await response.json()) as {
+          items?: StockExportHistoryItem[];
+          total?: number;
+          page?: number;
+          pageSize?: number;
+          message?: string;
+        };
+        if (!response.ok) {
+          message.error(payload.message || "Không thể tải lịch sử xuất kho.");
+          return;
+        }
+        setExportData({
+          items: payload.items ?? [],
+          total: payload.total ?? 0,
+          page: payload.page ?? params.nextPage,
+          pageSize: payload.pageSize ?? params.nextPageSize,
+        });
+      } catch {
+        message.error("Lỗi kết nối máy chủ khi tải lịch sử xuất kho.");
+      } finally {
+        setExportLoading(false);
+      }
+    },
+    [message]
+  );
 
   const fetchMaterials = useCallback(
     async (params: {
@@ -85,16 +157,32 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     }
 
     const timer = setTimeout(() => {
-      void fetchMaterials({
-        nextPage: page,
-        nextPageSize: pageSize,
-        nextTab: tab,
-        nextSearch: effectiveSearch,
-      });
+      if (activeTab === "export_history") {
+        void fetchExportHistory({
+          nextPage: page,
+          nextPageSize: pageSize,
+          nextSearch: effectiveSearch,
+        });
+      } else {
+        void fetchMaterials({
+          nextPage: page,
+          nextPageSize: pageSize,
+          nextTab: statusFilter,
+          nextSearch: effectiveSearch,
+        });
+      }
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [page, pageSize, tab, effectiveSearch, fetchMaterials]);
+  }, [
+    page,
+    pageSize,
+    activeTab,
+    statusFilter,
+    effectiveSearch,
+    fetchMaterials,
+    fetchExportHistory,
+  ]);
 
   const handleTabChange = (nextTab: KhoTab) => {
     setTab(nextTab);
@@ -137,7 +225,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     void fetchMaterials({
       nextPage: page,
       nextPageSize: pageSize,
-      nextTab: tab,
+      nextTab: statusFilter,
       nextSearch: effectiveSearch,
     });
   };
@@ -169,7 +257,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
         void fetchMaterials({
           nextPage,
           nextPageSize: pageSize,
-          nextTab: tab,
+          nextTab: statusFilter,
           nextSearch: effectiveSearch,
         });
       }
@@ -210,17 +298,18 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
       ),
     },
     {
-      title: "Thành tiền",
-      key: "totalValue",
+      title: "Tiền đã mua",
+      dataIndex: "totalPurchased",
+      key: "totalPurchased",
       width: 150,
       align: "right",
-      render: (_value, record) => {
-        const totalValue = (record.importPrice ?? 0) * (record.stock ?? 0);
-        return !totalValue || totalValue <= 0 ? (
-          <span className="text-gray-400">Chưa nhập tiền </span>
-        ) : (
+      render: (totalPurchased?: number) => {
+        if (!totalPurchased || totalPurchased <= 0) {
+          return <span className="text-gray-400">Chưa nhập tiền</span>;
+        }
+        return (
           <span className="font-medium text-emerald-700 tabular-nums">
-            {formatCurrencyVND(totalValue)}
+            {formatCurrencyVND(totalPurchased)}
           </span>
         );
       },
@@ -291,6 +380,80 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     },
   ];
 
+  const exportColumns: ColumnsType<StockExportHistoryItem> = [
+    {
+      title: "Ngày xuất",
+      dataIndex: "date",
+      key: "date",
+      width: 120,
+      render: (val: string) => (
+        <span className="tabular-nums text-gray-700">
+          {formatDateDDMMYYYY(val)}
+        </span>
+      ),
+    },
+    {
+      title: "Khách hàng / Biển số",
+      key: "customer",
+      width: 180,
+      render: (_val, record) => (
+        <div>
+          <p className="font-medium text-gray-900">{record.customerName}</p>
+          <p className="text-xs text-gray-500">{record.plate}</p>
+        </div>
+      ),
+    },
+    {
+      title: "Công ty",
+      dataIndex: "companyName",
+      key: "companyName",
+      width: 150,
+      render: (val: string) => (
+        <span className="text-gray-700">{val || "—"}</span>
+      ),
+    },
+    {
+      title: "Thợ sửa xe",
+      dataIndex: "staffNames",
+      key: "staffNames",
+      width: 160,
+      render: (staffs: string[]) => (
+        <span className="text-gray-700">
+          {staffs?.length ? staffs.join(", ") : "—"}
+        </span>
+      ),
+    },
+    {
+      title: "Vật tư đã xuất",
+      dataIndex: "items",
+      key: "items",
+      render: (items: StockExportHistoryItem["items"]) =>
+        items?.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {items.map((item, idx) => (
+              <span
+                key={`${item.materialId}-${idx}`}
+                className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-800"
+              >
+                {item.name} ({item.code}) × <strong>{item.qty}</strong>
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-gray-400">—</span>
+        ),
+    },
+    {
+      title: "Ghi chú",
+      dataIndex: "note",
+      key: "note",
+      width: 180,
+      render: (val: string) => (
+        <span className="text-gray-600">{val || "—"}</span>
+      ),
+    },
+  ];
+
   return (
     <Card className="shadow-lg">
       <div className="space-y-4">
@@ -299,18 +462,36 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="overflow-x-auto">
             <Segmented
-              value={tab}
-              onChange={(val) => handleTabChange(val as KhoTab)}
+              value={activeTab}
+              onChange={(val) => {
+                setActiveTab(val as "materials" | "export_history");
+                setPage(1);
+              }}
               options={[
-                { label: "Tất cả", value: "all" },
-                { label: "Tồn kho", value: "in_stock" },
-                { label: "Sắp hết", value: "low_stock" },
-                { label: "Hết hàng", value: "out_of_stock" },
+                { label: "Kho vật tư", value: "materials" },
+                { label: "Lịch sử xuất kho", value: "export_history" },
               ]}
             />
           </div>
 
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            {activeTab === "materials" && (
+              <Select
+                value={statusFilter}
+                onChange={(val) => {
+                  setStatusFilter(val as KhoTab);
+                  setPage(1);
+                }}
+                className="w-full sm:!w-44"
+                options={[
+                  { label: "Tất cả trạng thái", value: "all" },
+                  { label: "Tồn kho", value: "in_stock" },
+                  { label: "Sắp hết", value: "low_stock" },
+                  { label: "Hết hàng", value: "out_of_stock" },
+                ]}
+              />
+            )}
+
             <div className="w-full sm:w-64">
               <Input
                 value={localSearch}
@@ -333,7 +514,19 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
           </div>
         </div>
 
-        <DataTable<MaterialItem>
+        {activeTab === "export_history" ? (
+          <DataTable<StockExportHistoryItem>
+            rowKey="id"
+            columns={exportColumns}
+            dataSource={exportData.items}
+            loading={exportLoading}
+            page={exportData.page}
+            pageSize={exportData.pageSize}
+            total={exportData.total}
+            onPageChange={handlePageChange}
+          />
+        ) : (
+          <DataTable<MaterialItem>
           rowKey="id"
           columns={columns}
           dataSource={data.items}
@@ -343,6 +536,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
           total={data.total}
           onPageChange={handlePageChange}
         />
+        )}
 
         <ImportStockModal
           open={modalOpen}

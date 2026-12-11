@@ -1,6 +1,14 @@
 "use client";
 
-import { App, DatePicker, Form, Input, InputNumber, Select } from "antd";
+import {
+  App,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Segmented,
+  Select,
+} from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { Plus, Save } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,8 +26,10 @@ interface ImportStockModalProps {
 }
 
 interface ImportStockFormValues {
+  materialId?: string;
   name: string;
   code: string;
+  unit?: string;
   quantity: number;
   importPrice: number;
   supplierPlaceholder?: string;
@@ -37,13 +47,28 @@ export function ImportStockModal({
   const { message } = App.useApp();
   const [form] = Form.useForm<ImportStockFormValues>();
   const [submitting, setSubmitting] = useState(false);
+  const [importTab, setImportTab] = useState<"restock" | "create">("restock");
+  const [materials, setMaterials] = useState<MaterialItem[]>([]);
 
   const isEdit = mode === "edit" && Boolean(targetItem);
+  const isRestock = !isEdit && mode !== "copy" && importTab === "restock";
 
   useEffect(() => {
     if (!open) return;
 
     form.resetFields();
+    setImportTab(mode === "copy" ? "create" : "restock");
+
+    if (!isEdit) {
+      void fetch("/api/materials?page=1&pageSize=100", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)
+        .then((payload) => {
+          if (payload?.items) {
+            setMaterials(payload.items);
+          }
+        });
+    }
 
     if (mode === "edit" && targetItem) {
       form.setFieldsValue({
@@ -86,17 +111,30 @@ export function ImportStockModal({
         : "/api/materials/import";
       const method = isEdit ? "PUT" : "POST";
 
+      const payloadBody = isRestock
+        ? {
+            mode: "restock",
+            materialId: values.materialId,
+            quantity: Number(values.quantity ?? 0),
+            importPrice: Number(values.importPrice ?? 0),
+            importedAt: values.importedAt.toISOString(),
+            note: values.note?.trim() ?? "",
+          }
+        : {
+            mode: "create",
+            name: values.name.trim(),
+            code: values.code.trim(),
+            unit: values.unit?.trim() ?? "",
+            quantity: Number(values.quantity ?? 0),
+            importPrice: Number(values.importPrice ?? 0),
+            importedAt: values.importedAt.toISOString(),
+            note: values.note?.trim() ?? "",
+          };
+
       const response = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: values.name.trim(),
-          code: values.code.trim(),
-          quantity: Number(values.quantity ?? 0),
-          importPrice: Number(values.importPrice ?? 0),
-          importedAt: values.importedAt.toISOString(),
-          note: values.note?.trim() ?? "",
-        }),
+        body: JSON.stringify(payloadBody),
       });
 
       const data = (await response.json().catch(() => ({}))) as {
@@ -159,31 +197,96 @@ export function ImportStockModal({
         requiredMark={false}
         disabled={submitting}
       >
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          <Form.Item
-            name="name"
-            label={<span className="text-[13px] font-medium text-gray-800">Vật tư</span>}
-            rules={[
-              { required: true, message: "Vui lòng nhập tên vật tư" },
-              { whitespace: true, message: "Tên vật tư không hợp lệ" },
-            ]}
-            className="!mb-4"
-          >
-            <Input placeholder="Nhập tên vật tư mới" />
-          </Form.Item>
+        {!isEdit && mode !== "copy" && (
+          <div className="mb-4">
+            <Segmented
+              block
+              value={importTab}
+              onChange={(val) => {
+                setImportTab(val as "restock" | "create");
+                form.resetFields();
+                form.setFieldsValue({
+                  quantity: 1,
+                  importPrice: 0,
+                  importedAt: dayjs(),
+                });
+              }}
+              options={[
+                { label: "Nhập thêm", value: "restock" },
+                { label: "Tạo vật tư mới", value: "create" },
+              ]}
+            />
+          </div>
+        )}
 
+        {isRestock && (
           <Form.Item
-            name="code"
-            label={<span className="text-[13px] font-medium text-gray-800">Mã vật tư</span>}
-            rules={[
-              { required: true, message: "Vui lòng nhập mã vật tư" },
-              { whitespace: true, message: "Mã vật tư không hợp lệ" },
-            ]}
+            name="materialId"
+            label={
+              <span className="text-[13px] font-medium text-gray-800">
+                Chọn vật tư có sẵn
+              </span>
+            }
+            rules={[{ required: true, message: "Vui lòng chọn vật tư" }]}
             className="!mb-4"
           >
-            <Input placeholder="VD: VT-008" />
+            <Select
+              showSearch
+              optionFilterProp="label"
+              placeholder="Chọn vật tư cần nhập thêm"
+              onChange={(matId) => {
+                const found = materials.find((m) => m.id === matId);
+                if (found) {
+                  form.setFieldsValue({ importPrice: found.importPrice ?? 0 });
+                }
+              }}
+              options={materials.map((m) => ({
+                label: `${m.name} (${m.code}) — Tồn: ${m.stock}`,
+                value: m.id,
+              }))}
+            />
           </Form.Item>
-        </div>
+        )}
+
+        {!isRestock && (
+          <>
+            <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+              <Form.Item
+                name="name"
+                label={<span className="text-[13px] font-medium text-gray-800">Vật tư</span>}
+                rules={[
+                  { required: true, message: "Vui lòng nhập tên vật tư" },
+                  { whitespace: true, message: "Tên vật tư không hợp lệ" },
+                ]}
+                className="!mb-4"
+              >
+                <Input placeholder="Nhập tên vật tư mới" />
+              </Form.Item>
+
+              <Form.Item
+                name="code"
+                label={<span className="text-[13px] font-medium text-gray-800">Mã vật tư</span>}
+                rules={[
+                  { required: true, message: "Vui lòng nhập mã vật tư" },
+                  { whitespace: true, message: "Mã vật tư không hợp lệ" },
+                ]}
+                className="!mb-4"
+              >
+                <Input placeholder="VD: VT-008" />
+              </Form.Item>
+            </div>
+
+            {!isEdit && (
+              <Form.Item
+                name="unit"
+                label={<span className="text-[13px] font-medium text-gray-800">Đơn vị</span>}
+                className="!mb-4"
+              >
+                <Input placeholder="VD: Cái, Lít, Bộ..." />
+              </Form.Item>
+            )}
+          </>
+        )}
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
@@ -206,6 +309,7 @@ export function ImportStockModal({
             <InputNumber
               min={0}
               precision={0}
+              disabled={isEdit}
               className="!w-full"
               placeholder="0"
             />

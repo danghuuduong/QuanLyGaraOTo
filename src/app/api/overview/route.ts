@@ -4,9 +4,7 @@ import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Customer } from "@/models/Customer";
 import { Material } from "@/models/Material";
-import { RepairHistory } from "@/models/RepairHistory";
-import { SalaryTransaction } from "@/models/SalaryTransaction";
-import { StockReceipt } from "@/models/StockReceipt";
+import { Transaction } from "@/models/Transaction";
 
 function calcPercentChange(current: number, previous: number): number | null {
   if (previous === 0) {
@@ -54,17 +52,11 @@ export async function GET(request: Request) {
       prevEndDate = prev.endOf("year").toDate();
     }
 
-    const [repairs, salaryTxs, stockReceipts, lowStockCount, customerCount] =
-      await Promise.all([
-        RepairHistory.find({}, { paidAmount: 1, repairedAt: 1 }).lean(),
-        SalaryTransaction.find(
-          {},
-          { type: 1, amount: 1, deductedAdvanceAmount: 1, month: 1, transactionDate: 1 }
-        ).lean(),
-        StockReceipt.find({}, { quantity: 1, importPrice: 1, importedAt: 1 }).lean(),
-        Material.countDocuments({ stock: { $lte: 5 } }),
-        Customer.countDocuments({}),
-      ]);
+    const [transactions, lowStockCount, customerCount] = await Promise.all([
+      Transaction.find({}, { type: 1, source: 1, amount: 1, date: 1 }).lean(),
+      Material.countDocuments({ stock: { $lte: 5 } }),
+      Customer.countDocuments({}),
+    ]);
 
     const inRange = (d: Date, s: Date | null, e: Date | null) => {
       if (!s || !e) return true;
@@ -75,44 +67,25 @@ export async function GET(request: Request) {
     // Current period
     let repairRevenue = 0;
     let repairCount = 0;
-    for (const r of repairs) {
-      if (inRange(new Date(r.repairedAt), startDate, endDate)) {
-        repairRevenue += r.paidAmount ?? 0;
-        repairCount += 1;
-      }
-    }
-
     let salaryExpense = 0;
     let advanceExpense = 0;
-    const matchSalaryPeriod = (
-      tx: { month?: string; transactionDate: Date },
-      s: Date | null,
-      e: Date | null
-    ) => {
-      if (!s || !e) return true;
-      if (period === "month" && tx.month) {
-        return tx.month === dayjs(s).format("YYYY-MM");
-      }
-      if (period === "year" && tx.month) {
-        return tx.month.startsWith(`${dayjs(s).year()}-`);
-      }
-      return inRange(new Date(tx.transactionDate), s, e);
-    };
-
-    for (const tx of salaryTxs) {
-      if (matchSalaryPeriod(tx, startDate, endDate)) {
-        if (tx.type === "payment") {
-          salaryExpense += Math.max(0, (tx.amount ?? 0) - (tx.deductedAdvanceAmount ?? 0));
-        } else if (tx.type === "advance") {
-          advanceExpense += tx.amount ?? 0;
-        }
-      }
-    }
-
     let stockExpense = 0;
-    for (const sr of stockReceipts) {
-      if (inRange(new Date(sr.importedAt), startDate, endDate)) {
-        stockExpense += (sr.quantity ?? 0) * (sr.importPrice ?? 0);
+
+    for (const tx of transactions) {
+      if (!inRange(new Date(tx.date), startDate, endDate)) continue;
+      if (tx.type === "thu") {
+        repairRevenue += tx.amount ?? 0;
+        if (tx.source === "repair") {
+          repairCount += 1;
+        }
+      } else if (tx.type === "chi") {
+        if (tx.source === "salary") {
+          salaryExpense += tx.amount ?? 0;
+        } else if (tx.source === "advance") {
+          advanceExpense += tx.amount ?? 0;
+        } else if (tx.source === "import_stock") {
+          stockExpense += tx.amount ?? 0;
+        }
       }
     }
 
@@ -124,23 +97,12 @@ export async function GET(request: Request) {
     let prevRevenue = 0;
     let prevExpense = 0;
     if (prevStartDate && prevEndDate) {
-      for (const r of repairs) {
-        if (inRange(new Date(r.repairedAt), prevStartDate, prevEndDate)) {
-          prevRevenue += r.paidAmount ?? 0;
-        }
-      }
-      for (const tx of salaryTxs) {
-        if (matchSalaryPeriod(tx, prevStartDate, prevEndDate)) {
-          if (tx.type === "payment") {
-            prevExpense += Math.max(0, (tx.amount ?? 0) - (tx.deductedAdvanceAmount ?? 0));
-          } else {
-            prevExpense += tx.amount ?? 0;
-          }
-        }
-      }
-      for (const sr of stockReceipts) {
-        if (inRange(new Date(sr.importedAt), prevStartDate, prevEndDate)) {
-          prevExpense += (sr.quantity ?? 0) * (sr.importPrice ?? 0);
+      for (const tx of transactions) {
+        if (!inRange(new Date(tx.date), prevStartDate, prevEndDate)) continue;
+        if (tx.type === "thu") {
+          prevRevenue += tx.amount ?? 0;
+        } else if (tx.type === "chi") {
+          prevExpense += tx.amount ?? 0;
         }
       }
     }
@@ -156,23 +118,12 @@ export async function GET(request: Request) {
 
       let mRev = 0;
       let mExp = 0;
-      for (const r of repairs) {
-        if (inRange(new Date(r.repairedAt), mStart, mEnd)) {
-          mRev += r.paidAmount ?? 0;
-        }
-      }
-      for (const tx of salaryTxs) {
-        if (tx.month === m.format("YYYY-MM")) {
-          if (tx.type === "payment") {
-            mExp += Math.max(0, (tx.amount ?? 0) - (tx.deductedAdvanceAmount ?? 0));
-          } else {
-            mExp += tx.amount ?? 0;
-          }
-        }
-      }
-      for (const sr of stockReceipts) {
-        if (inRange(new Date(sr.importedAt), mStart, mEnd)) {
-          mExp += (sr.quantity ?? 0) * (sr.importPrice ?? 0);
+      for (const tx of transactions) {
+        if (!inRange(new Date(tx.date), mStart, mEnd)) continue;
+        if (tx.type === "thu") {
+          mRev += tx.amount ?? 0;
+        } else if (tx.type === "chi") {
+          mExp += tx.amount ?? 0;
         }
       }
 
