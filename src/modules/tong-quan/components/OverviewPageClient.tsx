@@ -35,20 +35,6 @@ interface OverviewData {
   };
 }
 
-function formatShortMoney(val: number): string {
-  if (val === 0) return "0đ";
-
-  if (Math.abs(val) >= 1_000_000) {
-    const tr = val / 1_000_000;
-    return `${Number.isInteger(tr) ? tr : tr.toFixed(1)}tr`;
-  }
-
-  if (Math.abs(val) >= 1_000) {
-    return `${Math.round(val / 1_000)}k`;
-  }
-
-  return `${val}đ`;
-}
 
 function PercentBadge({
   pct,
@@ -315,10 +301,10 @@ export function OverviewPageClient() {
                         title={
                           <div className="text-xs">
                             <div>
-                              Chi: {formatShortMoney(item.expense)}
+                              Chi: {formatCurrencyVND(item.expense)}
                             </div>
                             <div>
-                              Thu: {formatShortMoney(item.revenue)}
+                              Thu: {formatCurrencyVND(item.revenue)}
                             </div>
                           </div>
                         }
@@ -381,7 +367,7 @@ export function OverviewPageClient() {
 
                             <span className="font-semibold tabular-nums text-gray-900">
                               {item.amount > 0
-                                ? formatShortMoney(item.amount)
+                                ? formatCurrencyVND(item.amount)
                                 : "Chưa có"}
                             </span>
                           </div>
@@ -424,7 +410,7 @@ export function OverviewPageClient() {
                             </span>
 
                             <span className="font-semibold tabular-nums text-gray-900">
-                              {formatShortMoney(item.amount)}
+                              {formatCurrencyVND(item.amount)}
                             </span>
                           </div>
 

@@ -8,22 +8,26 @@ export function formatDateDDMMYYYY(value?: string | Date | null): string {
 }
 
 
-export function formatCurrencyVND(amount: number): string {
-  if (amount >= 1_000_000_000) {
-    const ti = Math.floor(amount / 1_000_000_000);
-    const tr = Math.floor((amount % 1_000_000_000) / 1_000_000);
-    return tr > 0 ? `${ti}Tỉ${String(tr).padStart(3, "0")}` : `${ti}Tỉ`;
+export function formatCurrencyVND(amount?: number | null): string {
+  const value = amount ?? 0;
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
+
+  if (abs >= 1_000_000_000) {
+    const ti = Math.floor(abs / 1_000_000_000);
+    const tr = Math.floor((abs % 1_000_000_000) / 1_000_000);
+    return `${sign}${ti}Tỉ${tr > 0 ? tr : ""}`;
   }
 
-  if (amount >= 1_000_000) {
-    const tr = Math.floor(amount / 1_000_000);
-    const k = Math.floor((amount % 1_000_000) / 1_000);
-    return k > 0 ? `${tr}Tr${String(k).padStart(3, "0")}` : `${tr}Tr`;
+  if (abs >= 1_000_000) {
+    const tr = Math.floor(abs / 1_000_000);
+    const remainder = Math.floor((abs % 1_000_000) / 1_000);
+    return `${sign}${tr}Tr${remainder > 0 ? remainder : ""}`;
   }
 
-  if (amount >= 1_000) {
-    return `${Math.floor(amount / 1_000)}K`;
+  if (abs >= 1_000) {
+    return `${sign}${Math.floor(abs / 1_000)}K`;
   }
 
-  return `${amount.toLocaleString("vi-VN")} đ`;
+  return `${sign}${abs.toLocaleString("vi-VN")} đ`;
 }
