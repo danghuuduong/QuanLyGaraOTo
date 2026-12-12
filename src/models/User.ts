@@ -4,6 +4,8 @@ export interface IUser extends Document {
   name: string;
   email?: string;
   phone?: string;
+  dob?: Date;
+  address?: string;
   passwordHash: string;
   role: "admin" | "staff";
   roleLabel: string;
@@ -28,6 +30,8 @@ const UserSchema = new Schema<IUser>(
       sparse: true,
       unique: true,
     },
+    dob: { type: Date },
+    address: { type: String, trim: true },
     passwordHash: { type: String, required: true },
     role: {
       type: String,

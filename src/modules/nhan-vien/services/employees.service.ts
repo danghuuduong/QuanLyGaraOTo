@@ -21,46 +21,36 @@ export const employeeBaseSchema = z.object({
     .min(1, "Vui lòng nhập tên nhân viên")
     .max(120, "Tên nhân viên tối đa 120 ký tự"),
   phone: z
-    .string({ required_error: "Vui lòng nhập số điện thoại" })
+    .string()
     .trim()
-    .min(8, "Số điện thoại không hợp lệ")
-    .max(20, "Số điện thoại tối đa 20 ký tự"),
-  position: z.enum(positionValues, {
-    required_error: "Vui lòng chọn chức vụ",
-  }),
+    .max(20, "Số điện thoại tối đa 20 ký tự")
+    .optional(),
+  position: z.enum(positionValues).optional(),
   joinedAt: z
-    .string({ required_error: "Vui lòng chọn ngày vào làm" })
-    .refine((val) => !Number.isNaN(Date.parse(val)), "Ngày vào làm không hợp lệ"),
+    .string()
+    .refine((val) => !Number.isNaN(Date.parse(val)), "Ngày vào làm không hợp lệ")
+    .optional(),
   baseSalary: z.coerce
-    .number({ invalid_type_error: "Lương cơ bản phải là số" })
+    .number()
     .finite("Lương cơ bản không hợp lệ")
-    .min(0, "Lương cơ bản phải lớn hơn hoặc bằng 0"),
+    .optional(),
   address: z.string().trim().max(250, "Địa chỉ tối đa 250 ký tự").optional().default(""),
   avatar: z.string().trim().max(2_000_000, "Ảnh đại diện quá lớn").optional().default(""),
   username: z
-    .string({ required_error: "Vui lòng nhập tài khoản đăng nhập" })
+    .string()
     .trim()
     .min(3, "Tài khoản đăng nhập tối thiểu 3 ký tự")
     .max(80, "Tài khoản đăng nhập tối đa 80 ký tự")
-    .refine((val) => !/\s/.test(val), "Tài khoản đăng nhập không được chứa khoảng trắng"),
+    .refine((val) => !/\s/.test(val), "Tài khoản đăng nhập không được chứa khoảng trắng")
+    .optional(),
 });
 
 export const createEmployeeSchema = employeeBaseSchema.extend({
-  password: z
-    .string({ required_error: "Vui lòng nhập mật khẩu" })
-    .min(6, "Mật khẩu tối thiểu 6 ký tự")
-    .max(100, "Mật khẩu tối đa 100 ký tự"),
+  password: z.string().optional(),
 });
 
 export const updateEmployeeSchema = employeeBaseSchema.extend({
-  password: z
-    .string()
-    .max(100, "Mật khẩu tối đa 100 ký tự")
-    .optional()
-    .default("")
-    .refine((val) => val.length === 0 || val.length >= 6, {
-      message: "Mật khẩu mới tối thiểu 6 ký tự",
-    }),
+  password: z.string().optional().default(""),
 });
 
 export interface EmployeesQueryInput {
@@ -79,24 +69,24 @@ export function serializeEmployee(doc: {
   name: string;
   phone: string;
   position: EmployeePosition;
-  joinedAt: Date;
   baseSalary: number;
   address?: string;
   avatar?: string;
   username: string;
   isActive: boolean;
+  dob: Date;
 }): EmployeeItem {
   return {
     id: doc._id.toString(),
     name: doc.name,
     phone: doc.phone,
     position: doc.position,
-    joinedAt: doc.joinedAt.toISOString(),
     baseSalary: doc.baseSalary ?? 0,
     address: doc.address ?? "",
     avatar: doc.avatar ?? "",
     username: doc.username,
     isActive: doc.isActive,
+    dob: doc.dob,
   };
 }
 
@@ -106,7 +96,7 @@ export async function findEmployeeConflict(params: {
   excludeEmployeeId?: string;
   excludeUserId?: string;
 }): Promise<{ message: string; field: "phone" | "username" } | null> {
-  const usernameNormalized = params.username.toLowerCase();
+  const usernameNormalized = params.username?.toLowerCase() || "";
 
   const employeeFilter: Record<string, unknown> = {
     $or: [{ phone: params.phone }, { usernameNormalized }],

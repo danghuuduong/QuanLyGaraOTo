@@ -1,0 +1,4 @@
+- [Profile UI redesign] Removed right panel, permission tags. Left panel shows: Ho ten, SDT, Ngay sinh, Tai khoan dang nhap, Chuc vu, Luong co ban, Tong da nhan, Tong da ung. Profile read-only (disabled fields). Modal doi mat khau 3 input (hien tai, moi, xac nhan). API /api/profile query User + Employee (salary, position).
+- [API profile fix] Added Employee query (salary, position) inside GET /api/profile using userId.
+- [Model User] Added dob and address fields to Mongoose schema.
+- [Model Employee] Already had address field; no change needed.

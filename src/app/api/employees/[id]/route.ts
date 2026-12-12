@@ -68,6 +68,7 @@ export async function PUT(request: Request, context: RouteContext) {
       avatar,
       username,
       password,
+      dob,
     } = parsed.data;
 
     const conflict = await findEmployeeConflict({
@@ -87,6 +88,8 @@ export async function PUT(request: Request, context: RouteContext) {
         name,
         email: usernameNormalized,
         phone,
+        address,
+        dob: new Date(dob),  // THÊM: update dob cho User
         role: position === "quan_ly" ? "admin" : "staff",
         roleLabel: EMPLOYEE_POSITION_LABELS[position],
       };
@@ -109,6 +112,7 @@ export async function PUT(request: Request, context: RouteContext) {
           avatar,
           username,
           usernameNormalized,
+          dob: new Date(dob),  // THÊM: update dob
         },
       },
       { returnDocument: "after" }

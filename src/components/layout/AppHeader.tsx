@@ -1,7 +1,7 @@
 "use client";
 
 import { Dropdown, Input, type MenuProps } from "antd";
-import { Download, LogOut, Menu, Search, Share2 } from "lucide-react";
+import { Download, LogOut, Menu, Search, Share2, User, Settings } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { AppButton } from "@/components/common/AppButton";
@@ -30,12 +30,36 @@ export function AppHeader({
     {
       key: "user-info",
       label: (
-        <div className="py-0.5">
-          <div className="text-sm font-medium text-gray-900">{userName}</div>
-          <div className="text-xs text-gray-500">{userRoleLabel}</div>
+        <div className="py-1.5 px-2 bg-gray-50 rounded-md text-sm">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-sm font-semibold text-[#F25C05]">
+              {avatarInitial}
+            </div>
+            <div>
+              <div className="text-gray-900">{userName}</div>
+              <div className="text-gray-500 text-xs">{userRoleLabel}</div>
+            </div>
+          </div>
         </div>
       ),
       disabled: true,
+    },
+    { type: "divider" },
+    {
+      key: "profile",
+      icon: <User className="h-4 w-4 text-[#3B82F6]" />,
+      label: <span className="text-gray-900">Profile</span>,
+      onClick: () => {
+        void (window.location.href = "/profile");
+      },
+    },
+    {
+      key: "settings",
+      icon: <Settings className="h-4 w-4 text-[#6B46C1]" />,
+      label: <span className="text-gray-900">Settings</span>,
+      onClick: () => {
+        void (window.location.href = "/settings");
+      },
     },
     { type: "divider" },
     {
@@ -84,7 +108,7 @@ export function AppHeader({
         <Dropdown menu={{ items: userMenuItems }} trigger={["click"]} placement="bottomRight">
           <button
             type="button"
-            className="ml-4 flex items-center gap-1 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-gray-50"
+            className="cursor-pointer ml-4 flex items-center gap-1 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-gray-50"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-sm font-semibold text-[#F25C05]">
               {avatarInitial}

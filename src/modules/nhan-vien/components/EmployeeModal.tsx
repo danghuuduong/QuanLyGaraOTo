@@ -23,12 +23,12 @@ interface EmployeeFormValues {
   name: string;
   phone: string;
   position: EmployeePosition;
-  joinedAt: Dayjs;
   baseSalary: number;
   address?: string;
   avatar?: string;
   username: string;
   password?: string;
+  dob: Dayjs;
 }
 
 const MAX_AVATAR_BYTES = 1024 * 1024;
@@ -57,20 +57,20 @@ export function EmployeeModal({
         name: editingItem.name,
         phone: editingItem.phone,
         position: editingItem.position,
-        joinedAt: dayjs(editingItem.joinedAt),
         baseSalary: editingItem.baseSalary,
         address: editingItem.address,
         avatar: editingItem.avatar,
         username: editingItem.username,
         password: "",
+        dob: dayjs(editingItem.dob),
       });
       setAvatarPreview(editingItem.avatar || "");
     } else {
       form.setFieldsValue({
         position: "tho_sua_chua",
-        joinedAt: dayjs(),
         baseSalary: 0,
         avatar: "",
+        dob: dayjs(),
       });
       setAvatarPreview("");
     }
@@ -107,7 +107,7 @@ export function EmployeeModal({
 
   const handleSubmit = async () => {
     try {
-      const values = await form.validateFields();
+      const values = form.getValues();
       setSubmitting(true);
 
       const endpoint = isEdit
@@ -119,15 +119,15 @@ export function EmployeeModal({
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: values.name.trim(),
-          phone: values.phone.trim(),
+          name: values.name?.trim(),
+          phone: values.phone?.trim(),
           position: values.position,
-          joinedAt: values.joinedAt.toISOString(),
           baseSalary: Number(values.baseSalary ?? 0),
           address: values.address?.trim() ?? "",
           avatar: values.avatar?.trim() ?? "",
-          username: values.username.trim(),
+          username: values.username?.trim(),
           password: values.password ?? "",
+          dob: values.dob?.toISOString(),
         }),
       });
 
@@ -151,9 +151,9 @@ export function EmployeeModal({
 
       message.success(
         payload.message ||
-        (isEdit
-          ? "Cập nhật nhân viên thành công"
-          : "Thêm nhân viên thành công")
+          (isEdit
+            ? "Cập nhật nhân viên thành công"
+            : "Thêm nhân viên thành công")
       );
       onClose();
       onSuccess();
@@ -191,50 +191,6 @@ export function EmployeeModal({
         requiredMark={false}
         disabled={submitting}
       >
-        {/* <div className="mb-4 flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] p-3 sm:flex-row sm:items-center">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E5E7EB] bg-[#FEEFE6] text-base font-semibold text-[#F25C05]">
-            <span>NV</span>
-          </div>
-
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarFileChange}
-                className="hidden"
-              />
-              <AppButton
-                variant="secondary"
-                icon={<Upload className="h-3.5 w-3.5" />}
-                onClick={() => fileInputRef.current?.click()}
-                className="!h-8 !px-3 !text-xs"
-              >
-                Chọn ảnh đại diện
-              </AppButton>
-              {avatarPreview ? (
-                <AppButton
-                  variant="ghost"
-                  icon={<X className="h-3.5 w-3.5" />}
-                  onClick={handleClearAvatar}
-                  className="!h-8 !px-2.5 !text-xs !text-[#B91C1C]"
-                >
-                  Xóa ảnh
-                </AppButton>
-              ) : null}
-            </div>
-
-            <Form.Item name="avatar" className="!mb-0">
-              <Input
-                placeholder="Hoặc dán đường dẫn ảnh đại diện (URL)..."
-                onChange={(e) => setAvatarPreview(e.target.value.trim())}
-                className="!h-9"
-              />
-            </Form.Item>
-          </div>
-        </div> */}
-
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
             name="name"
@@ -247,7 +203,7 @@ export function EmployeeModal({
               { required: true, message: "Vui lòng nhập tên nhân viên" },
               { whitespace: true, message: "Tên nhân viên không hợp lệ" },
             ]}
-            className="!mb-4"
+            className="!mb-4 sm:!mb-0"
           >
             <Input placeholder="VD: Lê Văn Cường" />
           </Form.Item>
@@ -260,10 +216,9 @@ export function EmployeeModal({
               </span>
             }
             rules={[
-              { required: true, message: "Vui lòng nhập số điện thoại" },
               { min: 8, message: "Số điện thoại tối thiểu 8 ký tự" },
             ]}
-            className="!mb-4"
+            className="!mb-4 sm:!mb-0"
           >
             <Input placeholder="VD: 0905123456" />
           </Form.Item>
@@ -277,8 +232,18 @@ export function EmployeeModal({
                 Chức vụ
               </span>
             }
-            rules={[{ required: true, message: "Vui lòng chọn chức vụ" }]}
-            className="!mb-4"
+            rules={[
+              {
+                validator: (_rule, val: string | undefined) => {
+                  if (!val) return Promise.resolve();
+                  if (!EMPLOYEE_POSITIONS.map((item) => item.value).includes(val)) {
+                    return Promise.reject(new Error("Vui lòng chọn chức vụ"));
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+            className="!mb-4 sm:!mb-0"
           >
             <Select
               placeholder="Chọn chức vụ"
@@ -289,25 +254,6 @@ export function EmployeeModal({
             />
           </Form.Item>
 
-          <Form.Item
-            name="joinedAt"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Ngày vào làm
-              </span>
-            }
-            rules={[{ required: true, message: "Vui lòng chọn ngày vào làm" }]}
-            className="!mb-4"
-          >
-            <DatePicker
-              format="DD/MM/YYYY"
-              placeholder="dd/mm/yyyy"
-              className="!w-full"
-            />
-          </Form.Item>
-        </div>
-
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
             name="baseSalary"
             label={
@@ -323,7 +269,7 @@ export function EmployeeModal({
                 message: "Lương cơ bản phải lớn hơn hoặc bằng 0",
               },
             ]}
-            className="!mb-4"
+            className="!mb-4 sm:!mb-0"
           >
             <InputNumber<number>
               min={0}
@@ -335,7 +281,9 @@ export function EmployeeModal({
               parser={(value) => Number((value || "0").replace(/,/g, ""))}
             />
           </Form.Item>
+        </div>
 
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item
             name="address"
             label={
@@ -343,9 +291,25 @@ export function EmployeeModal({
                 Địa chỉ
               </span>
             }
-            className="!mb-4"
+            className="!mb-4 sm:!mb-0"
           >
             <Input placeholder="Nhập địa chỉ cư trú" maxLength={250} />
+          </Form.Item>
+
+          <Form.Item
+            name="dob"
+            label={
+              <span className="text-[13px] font-medium text-gray-800">
+                Ngày sinh
+              </span>
+            }
+            className="!mb-4 sm:!mb-0"
+          >
+            <DatePicker
+              format="DD/MM/YYYY"
+              placeholder="dd/mm/yyyy"
+              className="!w-full"
+            />
           </Form.Item>
         </div>
 
@@ -375,7 +339,7 @@ export function EmployeeModal({
                 },
               },
             ]}
-            className="!mb-1"
+            className="!mb-4 sm:!mb-0"
           >
             <Input placeholder="VD: lecuong hoặc email" autoComplete="off" />
           </Form.Item>
@@ -401,7 +365,7 @@ export function EmployeeModal({
                 },
               },
             ]}
-            className="!mb-1"
+            className="!mb-4 sm:!mb-0"
           >
             <Input.Password
               placeholder={isEdit ? "••••••••" : "Tối thiểu 6 ký tự"}

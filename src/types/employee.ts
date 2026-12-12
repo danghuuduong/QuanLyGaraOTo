@@ -5,7 +5,6 @@ export interface EmployeeItem {
   name: string;
   phone: string;
   position: EmployeePosition;
-  joinedAt: string;
   baseSalary: number;
   paidAmount?: number;
   advanceAmount?: number;
@@ -14,6 +13,7 @@ export interface EmployeeItem {
   avatar: string;
   username: string;
   isActive: boolean;
+  dob: Date;
 }
 
 export type SalaryTransactionType = "payment" | "advance";

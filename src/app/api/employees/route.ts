@@ -97,18 +97,20 @@ export async function POST(request: Request) {
 
     await connectDB();
 
-    const conflict = await findEmployeeConflict({ phone, username });
+    const usernameNormalized = username?.toLowerCase() || `emp_${Date.now().toString().slice(-6)}`;
+    const passwordHash = password ? await bcrypt.hash(password, 10) : '';
+
+    const conflict = await findEmployeeConflict({ phone, username: usernameNormalized });
     if (conflict) {
       return NextResponse.json(conflict, { status: 409 });
     }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const usernameNormalized = username.toLowerCase();
 
     const createdUser = await User.create({
       name,
       email: usernameNormalized,
       phone,
+      address,
+      dob: new Date(values.dob),  // THÊM: lưu dob vào User
       passwordHash,
       role: position === "quan_ly" ? "admin" : "staff",
       roleLabel: EMPLOYEE_POSITION_LABELS[position],
@@ -120,7 +122,6 @@ export async function POST(request: Request) {
         name,
         phone,
         position,
-        joinedAt: new Date(joinedAt),
         baseSalary,
         address,
         avatar,
@@ -128,6 +129,7 @@ export async function POST(request: Request) {
         usernameNormalized,
         userId: createdUser._id,
         isActive: true,
+        dob: new Date(values.dob),  // THÊM: lưu dob vào Employee
       });
 
       return NextResponse.json(
