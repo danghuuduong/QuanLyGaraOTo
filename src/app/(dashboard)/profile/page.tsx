@@ -181,7 +181,10 @@ export default function ProfilePage() {
                 <AppButton
                   variant="ghost"
                   icon={<LogOut className="h-4 w-4" />}
-                  onClick={() => void signOut({ callbackUrl: "/login" })}
+                  onClick={async () => {
+                    await signOut({ redirect: false });
+                    window.location.href = "/login";
+                  }}
                   className="w-full"
                 >
                   Đăng xuất
@@ -368,7 +371,8 @@ function ChangePasswordModal({
       if (res.ok) {
         message.success(data.message);
         handleClose();
-        await signOut({ callbackUrl: "/login" });
+        await signOut({ redirect: false });
+        window.location.href = "/login";
       } else {
         // Giữ modal mở để người dùng sửa lại
         message.error(data.message || "Không thể đổi mật khẩu.");

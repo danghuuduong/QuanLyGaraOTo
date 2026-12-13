@@ -67,7 +67,9 @@ export function AppHeader({
       icon: <LogOut className="h-4 w-4 text-[#B91C1C]" />,
       label: <span className="text-[#B91C1C]">Đăng xuất</span>,
       onClick: () => {
-        void signOut({ callbackUrl: "/login" });
+        void signOut({ redirect: false }).then(() => {
+          window.location.href = "/login";
+        });
       },
     },
   ];
