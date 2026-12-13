@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import type { MaterialItem } from "@/types/material";
 
-export type MaterialModalMode = "create" | "edit" | "copy";
+export type MaterialModalMode = "create" | "edit" | "copy" | "import_more";
 
 interface ImportStockModalProps {
   open: boolean;
@@ -78,6 +78,18 @@ export function ImportStockModal({
         importPrice: targetItem.importPrice,
         importedAt: dayjs(targetItem.lastImportedAt),
         note: targetItem.note ?? "",
+      });
+      return;
+    }
+
+    if (mode === "import_more" && targetItem) {
+      setImportTab("restock");
+      form.setFieldsValue({
+        materialId: targetItem.id,
+        quantity: 1,
+        importPrice: targetItem.importPrice,
+        importedAt: dayjs(),
+        note: "",
       });
       return;
     }
@@ -197,7 +209,7 @@ export function ImportStockModal({
         requiredMark={false}
         disabled={submitting}
       >
-        {!isEdit && mode !== "copy" && (
+        {!isEdit && mode !== "copy" && mode !== "import_more" && (
           <div className="mb-4">
             <Segmented
               block
@@ -276,15 +288,7 @@ export function ImportStockModal({
               </Form.Item>
             </div>
 
-            {!isEdit && (
-              <Form.Item
-                name="unit"
-                label={<span className="text-[13px] font-medium text-gray-800">Đơn vị</span>}
-                className="!mb-4"
-              >
-                <Input placeholder="VD: Cái, Lít, Bộ..." />
-              </Form.Item>
-            )}
+
           </>
         )}
 

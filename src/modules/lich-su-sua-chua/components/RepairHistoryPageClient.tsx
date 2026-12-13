@@ -1,13 +1,16 @@
 "use client";
 
-import { App, Card, DatePicker, Input, Segmented, Select, Tooltip } from "antd";
+import { App, Card, DatePicker, Input, Popconfirm, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
 import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
+import { hasPermission } from "@/lib/permissions";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
+import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
 import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
@@ -29,8 +32,13 @@ export function RepairHistoryPageClient({
   initialData,
   initialMaterials,
 }: RepairHistoryPageClientProps) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { headerSearch } = useHeaderSearch();
+  const { data: session } = useSession();
+  const role = session?.user?.role;
+  const canEdit = hasPermission(role, "repair:edit");
+  const canDelete = hasPermission(role, "repair:delete");
+  const canViewRevenue = hasPermission(role, "repair:view_revenue");
 
   const [data, setData] = useState<RepairHistoryListResponse>(initialData);
   const [tab, setTab] = useState<RepairTab>("all");
@@ -48,6 +56,9 @@ export function RepairHistoryPageClient({
 
   const [deleteTarget, setDeleteTarget] = useState<RepairHistoryItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const isFirstRender = useRef(true);
 
@@ -334,60 +345,72 @@ export function RepairHistoryPageClient({
           <StatusTag tone="warning">Đang sửa</StatusTag>
         ),
     },
-    {
-      title: "Doanh Thu",
-      dataIndex: "paidAmount",
-      key: "paidAmount",
-      width: 140,
-      render: (paidAmount?: number) =>
-        !paidAmount || paidAmount <= 0 ? (
-          <span className="text-gray-400">Chưa thanh toán</span>
-        ) : (
-          <span className="font-medium text-emerald-700">
-            {formatCurrencyVND(paidAmount)}
-          </span>
-        ),
-    },
-    {
-      title: "Thao tác",
-      key: "actions",
-      width: 88,
-      align: "center",
-      render: (_value, record) => (
-        <div
-          className="flex items-center justify-center gap-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Tooltip title="Chỉnh sửa">
-            <button
-              type="button"
-              aria-label={`Chỉnh sửa ${record.customerName}`}
-              onClick={() => openEditModal(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
+    ...(canViewRevenue
+      ? [
+          {
+            title: "Doanh Thu",
+            dataIndex: "paidAmount",
+            key: "paidAmount",
+            width: 140,
+            render: (paidAmount?: number) =>
+              !paidAmount || paidAmount <= 0 ? (
+                <span className="text-gray-400">Chưa thanh toán</span>
+              ) : (
+                <span className="font-medium text-emerald-700">
+                  {formatCurrencyVND(paidAmount)}
+                </span>
+              ),
+          },
+        ]
+      : []),
+    ...(canEdit || canDelete
+      ? [
+          {
+            title: "Thao tác",
+            key: "actions",
+            width: 88,
+            align: "center" as const,
+            render: (_value: unknown, record: RepairHistoryItem) => (
+              <div
+                className="flex items-center justify-center gap-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {canEdit && (
+                  <Tooltip title="Chỉnh sửa">
+                    <button
+                      type="button"
+                      aria-label={`Chỉnh sửa ${record.customerName}`}
+                      onClick={() => openEditModal(record)}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                )}
 
-          <Tooltip title="Xóa">
-            <button
-              type="button"
-              aria-label={`Xóa ${record.customerName}`}
-              onClick={() => setDeleteTarget(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
-        </div>
-      ),
-    },
+                {canDelete && (
+                  <Tooltip title="Xóa">
+                    <button
+                      type="button"
+                      aria-label={`Xóa ${record.customerName}`}
+                      onClick={() => setDeleteTarget(record)}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <Card className="shadow-lg">
       <div className="space-y-4">
-        <RepairStatsCards stats={data.stats} />
+        <RepairStatsCards stats={data.stats} canViewRevenue={canViewRevenue} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="overflow-x-auto">
@@ -402,10 +425,61 @@ export function RepairHistoryPageClient({
             />
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedRowKeys.length > 0 && (
+              <Popconfirm
+                title={`Xoá ${selectedRowKeys.length} nhật ký sửa chữa đã chọn?`}
+                description="Hành động này không thể hoàn tác."
+                okText="Xoá"
+                okType="danger"
+                cancelText="Huỷ"
+                onConfirm={async () => {
+                  const ids = selectedRowKeys.map(String);
+                  setBulkDeleting(true);
+                  try {
+                    const res = await fetch("/api/repair-history", {
+                      method: "DELETE",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ ids }),
+                    });
+                    const payload = (await res.json().catch(() => ({}))) as {
+                      message?: string;
+                    };
+                    if (!res.ok) {
+                      message.error(payload.message || "Không thể xoá.");
+                      return;
+                    }
+                    message.success(payload.message || "Đã xoá thành công.");
+                    setSelectedRowKeys([]);
+                    await fetchHistories({
+                      nextPage: page,
+                      nextPageSize: pageSize,
+                      nextStatus: tab,
+                      nextSearch: effectiveSearch,
+                      nextCompany: company,
+                      nextStaff: staff,
+                      nextFrom: fromDate,
+                      nextTo: toDate,
+                    });
+                  } finally {
+                    setBulkDeleting(false);
+                  }
+                }}
+              >
+                <AppButton
+                  variant="danger"
+                  icon={<Trash2 className="h-4 w-4" />}
+                  loading={bulkDeleting}
+                >
+                  Xoá đã chọn ({selectedRowKeys.length})
+                </AppButton>
+              </Popconfirm>
+            )}
+
             <AppButton
               icon={<Download className="h-4 w-4" />}
               className=" !bg-green-500 !text-white"
+              onClick={() => setExportOpen(true)}
             >
               Xuất file
             </AppButton>
@@ -413,7 +487,6 @@ export function RepairHistoryPageClient({
             <AppButton
               variant="primary"
               icon={<Plus className="h-4 w-4" />}
-              className="ml-2"
               onClick={openCreateModal}
             >
               Tạo sửa xe
@@ -496,8 +569,26 @@ export function RepairHistoryPageClient({
             pageSize={data.pageSize}
             total={data.total}
             onPageChange={handlePageChange}
+            rowSelection={
+              canDelete
+                ? {
+                    selectedRowKeys,
+                    onChange: (keys) => setSelectedRowKeys(keys),
+                  }
+                : undefined
+            }
             onRow={(record) => ({
-              onClick: () => openEditModal(record),
+              onClick: (e) => {
+                if (!canEdit) return;
+                const target = e.target as HTMLElement;
+                if (
+                  target.closest(".ant-checkbox-wrapper") ||
+                  target.closest(".ant-table-selection-column")
+                ) {
+                  return;
+                }
+                openEditModal(record);
+              },
               className: "cursor-pointer",
             })}
           />
@@ -536,6 +627,59 @@ export function RepairHistoryPageClient({
           loading={deleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteTarget(null)}
+        />
+
+        <ExportPreviewModal<RepairHistoryItem>
+          open={exportOpen}
+          title="Xem trước dữ liệu Nhật ký sửa xe"
+          fileName="nhat-ky-sua-xe"
+          dataSource={data.items}
+          onClose={() => setExportOpen(false)}
+          columns={[
+            {
+              title: "Ngày sửa",
+              key: "repairedAt",
+              render: (r) => new Date(r.repairedAt).toLocaleDateString("vi-VN"),
+            },
+            { title: "Khách hàng", key: "customerName" },
+            { title: "Biển số", key: "plate" },
+            {
+              title: "Công ty",
+              key: "companyName",
+              render: (r) => r.companyName || "—",
+            },
+            {
+              title: "Thợ sửa xe",
+              key: "staffNames",
+              render: (r) =>
+                r.staffNames && r.staffNames.length > 0
+                  ? r.staffNames.join(", ")
+                  : "—",
+            },
+            {
+              title: "Đã thay",
+              key: "parts",
+              render: (r) =>
+                r.parts && r.parts.length > 0
+                  ? r.parts.map((p) => `${p.name} x${p.qty}`).join(", ")
+                  : "—",
+            },
+            {
+              title: "Đã thu",
+              key: "paidAmount",
+              render: (r) => `${(r.paidAmount ?? 0).toLocaleString("vi-VN")} đ`,
+            },
+            {
+              title: "Ghi chú",
+              key: "note",
+              render: (r) => r.note || "—",
+            },
+            {
+              title: "Trạng thái",
+              key: "status",
+              render: (r) => (r.status === "done" ? "Hoàn tất" : "Đang sửa"),
+            },
+          ]}
         />
       </div>
 

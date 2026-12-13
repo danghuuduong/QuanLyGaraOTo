@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { Company } from "@/models/Company";
+import { Customer } from "@/models/Customer";
 import { RepairHistory } from "@/models/RepairHistory";
 import { StockExportHistory } from "@/models/StockExportHistory";
 import { Transaction } from "@/models/Transaction";
@@ -118,6 +120,7 @@ export async function POST(request: Request) {
     }
 
     try {
+      const userId = session.user.id;
       const dbSession = await mongoose.startSession();
       let createdDoc: Awaited<ReturnType<typeof RepairHistory.create>>[number] | null = null;
 
@@ -134,7 +137,7 @@ export async function POST(request: Request) {
               repairedAt: new Date(repairedAt),
               paidAmount,
               note,
-              createdBy: session.user.id,
+              createdBy: userId,
             },
           ],
           { session: dbSession }
@@ -149,7 +152,7 @@ export async function POST(request: Request) {
               amount: paidAmount ?? 0,
               date: new Date(repairedAt),
               note: note || `Sửa xe ${plate} - ${customerName}`,
-              createdBy: session.user.id,
+              createdBy: userId,
             },
           },
           { upsert: true, session: dbSession }
@@ -176,6 +179,22 @@ export async function POST(request: Request) {
             },
             { upsert: true, session: dbSession }
           );
+        }
+
+        const revenueAmount = paidAmount ?? 0;
+        if (revenueAmount > 0) {
+          await Customer.findOneAndUpdate(
+            { name: customerName, plate },
+            { $inc: { totalRevenue: revenueAmount } },
+            { session: dbSession }
+          );
+          if (companyName?.trim()) {
+            await Company.findOneAndUpdate(
+              { name: companyName.trim() },
+              { $inc: { totalRevenue: revenueAmount } },
+              { upsert: true, session: dbSession }
+            );
+          }
         }
       });
 
@@ -207,6 +226,47 @@ export async function POST(request: Request) {
     console.error("POST /api/repair-history error:", error);
     return NextResponse.json(
       { message: "Không thể thêm lần sửa chữa. Vui lòng thử lại." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const session = await getCurrentSession();
+    if (!session?.user) {
+      return NextResponse.json(
+        { message: "Bạn cần đăng nhập để thực hiện thao tác này." },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json().catch(() => null);
+    const ids = Array.isArray(body?.ids)
+      ? body.ids.filter(
+          (id: unknown): id is string =>
+            typeof id === "string" && mongoose.Types.ObjectId.isValid(id)
+        )
+      : [];
+
+    if (ids.length === 0) {
+      return NextResponse.json(
+        { message: "Vui lòng chọn ít nhất một nhật ký sửa chữa để xóa." },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+    const result = await RepairHistory.deleteMany({ _id: { $in: ids } });
+
+    return NextResponse.json({
+      message: `Đã xóa ${result.deletedCount} nhật ký sửa chữa.`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    console.error("DELETE /api/repair-history error:", error);
+    return NextResponse.json(
+      { message: "Không thể xóa nhật ký sửa chữa. Vui lòng thử lại." },
       { status: 500 }
     );
   }

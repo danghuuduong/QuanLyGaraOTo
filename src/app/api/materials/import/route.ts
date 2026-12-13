@@ -61,10 +61,10 @@ export async function POST(request: Request) {
       }
 
       const importDate = new Date(importedAt);
-      const dbSession = await mongoose.startSession();
-      let updatedMaterial: Awaited<
-        ReturnType<typeof Material.findByIdAndUpdate>
-      > = null;
+      const userId = session.user.id;
+    const dbSession = await mongoose.startSession();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let updatedMaterial: any = null;
 
       await dbSession.withTransaction(async () => {
         updatedMaterial = await Material.findByIdAndUpdate(
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
               importPrice,
               importedAt: importDate,
               note,
-              createdBy: session.user.id,
+              createdBy: userId,
             },
           ],
           { session: dbSession }
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
               amount: quantity * importPrice,
               date: importDate,
               note: note || `Nhập thêm ${updatedMaterial.name} (${quantity})`,
-              createdBy: session.user.id,
+              createdBy: userId,
             },
           ],
           { session: dbSession }
@@ -148,6 +148,7 @@ export async function POST(request: Request) {
     }
 
     const importDate = new Date(importedAt);
+    const userId = session.user.id;
     const dbSession = await mongoose.startSession();
     let createdDoc: Awaited<ReturnType<typeof Material.create>>[number] | null =
       null;
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
             importPrice,
             importedAt: importDate,
             note,
-            createdBy: session.user.id,
+            createdBy: userId,
           },
         ],
         { session: dbSession }
@@ -197,7 +198,7 @@ export async function POST(request: Request) {
             amount: quantity * importPrice,
             date: importDate,
             note: note || `Nhập kho ${createdMaterial.name} (${quantity})`,
-            createdBy: session.user.id,
+            createdBy: userId,
           },
         ],
         { session: dbSession }

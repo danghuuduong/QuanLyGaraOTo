@@ -108,30 +108,75 @@ export async function GET(request: Request) {
     }
     const prevProfit = prevRevenue - prevExpense;
 
-    // Chart data: last 6 months
+    // Chart data:
+    // - period === "all": group by year
+    // - yearParam only: 12 months of that year
+    // - monthParam + yearParam: 4 weeks of that month
     const chartData: { label: string; revenue: number; expense: number }[] = [];
-    const anchor = startDate ? dayjs(startDate) : now;
-    for (let i = 5; i >= 0; i--) {
-      const m = anchor.subtract(i, "month");
-      const mStart = m.startOf("month").toDate();
-      const mEnd = m.endOf("month").toDate();
 
-      let mRev = 0;
-      let mExp = 0;
+    if (period === "all") {
+      const yearMap = new Map<number, { revenue: number; expense: number }>();
       for (const tx of transactions) {
-        if (!inRange(new Date(tx.date), mStart, mEnd)) continue;
-        if (tx.type === "thu") {
-          mRev += tx.amount ?? 0;
-        } else if (tx.type === "chi") {
-          mExp += tx.amount ?? 0;
-        }
+        const y = new Date(tx.date).getFullYear();
+        const cur = yearMap.get(y) ?? { revenue: 0, expense: 0 };
+        if (tx.type === "thu") cur.revenue += tx.amount ?? 0;
+        else if (tx.type === "chi") cur.expense += tx.amount ?? 0;
+        yearMap.set(y, cur);
       }
+      const years = Array.from(yearMap.keys()).sort((a, b) => a - b);
+      for (const y of years) {
+        const val = yearMap.get(y)!;
+        chartData.push({
+          label: String(y),
+          revenue: val.revenue,
+          expense: val.expense,
+        });
+      }
+    } else if (period === "year") {
+      const targetYear = Number(url.searchParams.get("year") || now.year());
+      for (let m = 0; m < 12; m++) {
+        const mStart = dayjs(`${targetYear}-${String(m + 1).padStart(2, "0")}-01`)
+          .startOf("month")
+          .toDate();
+        const mEnd = dayjs(mStart).endOf("month").toDate();
 
-      chartData.push({
-        label: `T${m.month() + 1}`,
-        revenue: mRev,
-        expense: mExp,
-      });
+        let mRev = 0;
+        let mExp = 0;
+        for (const tx of transactions) {
+          if (!inRange(new Date(tx.date), mStart, mEnd)) continue;
+          if (tx.type === "thu") mRev += tx.amount ?? 0;
+          else if (tx.type === "chi") mExp += tx.amount ?? 0;
+        }
+        chartData.push({
+          label: `T${m + 1}`,
+          revenue: mRev,
+          expense: mExp,
+        });
+      }
+    } else {
+      const anchor = startDate ? dayjs(startDate) : now;
+      const monthStart = anchor.startOf("month");
+      const monthEnd = anchor.endOf("month");
+      const weeks = [
+        { label: "Tuần 1", start: monthStart.date(1).startOf("day"), end: monthStart.date(7).endOf("day") },
+        { label: "Tuần 2", start: monthStart.date(8).startOf("day"), end: monthStart.date(14).endOf("day") },
+        { label: "Tuần 3", start: monthStart.date(15).startOf("day"), end: monthStart.date(21).endOf("day") },
+        { label: "Tuần 4", start: monthStart.date(22).startOf("day"), end: monthEnd },
+      ];
+      for (const w of weeks) {
+        let wRev = 0;
+        let wExp = 0;
+        for (const tx of transactions) {
+          if (!inRange(new Date(tx.date), w.start.toDate(), w.end.toDate())) continue;
+          if (tx.type === "thu") wRev += tx.amount ?? 0;
+          else if (tx.type === "chi") wExp += tx.amount ?? 0;
+        }
+        chartData.push({
+          label: w.label,
+          revenue: wRev,
+          expense: wExp,
+        });
+      }
     }
 
     return NextResponse.json({

@@ -4,6 +4,7 @@ export interface ICustomer extends Document {
     name: string;
     plate: string;
     companyName: string;
+    totalRevenue: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -13,6 +14,7 @@ const CustomerSchema = new Schema<ICustomer>(
         name: { type: String, required: true, trim: true, maxlength: 120 },
         plate: { type: String, required: true, trim: true, maxlength: 30 },
         companyName: { type: String, trim: true, default: "", maxlength: 120 },
+        totalRevenue: { type: Number, default: 0, min: 0 },
     },
     {
         timestamps: true,

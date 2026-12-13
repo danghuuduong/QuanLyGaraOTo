@@ -21,22 +21,13 @@ export async function GET() {
   try {
     await connectDB();
 
-    const [companyDocs, customerCompanies, driverCounts, companyRevenues] =
+    const [companyDocs, customerCompanies, driverCounts] =
       await Promise.all([
         Company.find({}).lean(),
         Customer.distinct("companyName"),
         Customer.aggregate<{ _id: string; count: number }>([
           { $match: { companyName: { $exists: true, $ne: "" } } },
           { $group: { _id: "$companyName", count: { $sum: 1 } } },
-        ]),
-        RepairHistory.aggregate<{ _id: string; totalRevenue: number }>([
-          { $match: { companyName: { $exists: true, $ne: "" } } },
-          {
-            $group: {
-              _id: "$companyName",
-              totalRevenue: { $sum: { $ifNull: ["$paidAmount", 0] } },
-            },
-          },
         ]),
       ]);
 
@@ -45,9 +36,6 @@ export async function GET() {
     );
     const driverCountMap = new Map(
       driverCounts.map((item) => [item._id.trim(), item.count])
-    );
-    const revenueMap = new Map(
-      companyRevenues.map((item) => [item._id.trim(), item.totalRevenue])
     );
 
     const allNames = Array.from(
@@ -62,7 +50,7 @@ export async function GET() {
       return {
         companyName: name,
         address: doc?.address ?? "",
-        totalRevenue: revenueMap.get(name) ?? 0,
+        totalRevenue: doc?.totalRevenue ?? 0,
         phone: doc?.phone ?? "",
         representative: doc?.representative ?? "",
         driverCount: driverCountMap.get(name) ?? 0,

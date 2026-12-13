@@ -31,13 +31,13 @@ export async function GET(request: Request) {
     }
 
     // 2. Tìm Employee qua userId để lấy lương, chức vụ
-    const employee = await Employee.findOne({ userId: user._id }).lean() || {};
+    const employee = await Employee.findOne({ userId: user._id }).lean();
 
     // 3. Query SalaryTransaction để tính tổng tiền đã nhận (payment) và đã ứng (advance)
-    const totalReceived = employee._id
+    const totalReceived = employee?._id
       ? (await SalaryTransaction.find({ employeeId: employee._id, type: "payment" }).lean()).reduce((acc, curr) => acc + (curr.amount ?? 0), 0)
       : 0;
-    const totalUsed = employee._id
+    const totalUsed = employee?._id
       ? (await SalaryTransaction.find({ employeeId: employee._id, type: "advance" }).lean()).reduce((acc, curr) => acc + (curr.amount ?? 0), 0)
       : 0;
 
@@ -158,11 +158,10 @@ export async function PUT(request: Request) {
       );
     }
 
-    const { name, email, phone, dob, address } = body;
+    const { name, phone, dob, address } = body;
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
-    if (email !== undefined) updateData.email = email;
     if (phone !== undefined) updateData.phone = phone;
     if (dob !== undefined) updateData.dob = new Date(dob);
     if (address !== undefined) updateData.address = address;
@@ -179,6 +178,11 @@ export async function PUT(request: Request) {
         { status: 404 }
       );
     }
+
+    await Employee.findOneAndUpdate(
+      { userId: session.user.id },
+      { $set: updateData }
+    );
 
     return NextResponse.json({
       user: {

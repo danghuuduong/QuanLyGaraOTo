@@ -185,7 +185,7 @@ export function RepairHistoryModal({
 
   const handleTabChange = (value: CustomerTab) => {
     setCustomerTab(value);
-    setCompanyChoice("existing");
+    setCompanyChoice("create");
     clearCustomerFields();
   };
 
@@ -452,7 +452,11 @@ export function RepairHistoryModal({
                 options={companyOptions.map((c) => ({ value: c, label: c }))}
               />
             ) : isNew ? (
-              <Input placeholder="Nhập tên công ty mới" maxLength={120} />
+              <Input
+                placeholder="Nhập tên công ty mới"
+                maxLength={120}
+                autoComplete="off"
+              />
             ) : (
               <AutoComplete
                 allowClear
@@ -624,7 +628,7 @@ export function RepairHistoryModal({
             formatter={(value) =>
               `${value ?? 0}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
             }
-            parser={(value) => Number((value ?? "0").replace(/,/g, ""))}
+            parser={(value) => Number((value ?? "0").replace(/,/g, "")) as 0}
             addonAfter="đ"
           />
         </Form.Item>

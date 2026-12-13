@@ -5,6 +5,7 @@ export interface ICompany extends Document {
   address: string;
   phone: string;
   representative: string;
+  totalRevenue: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,9 +37,18 @@ const CompanySchema = new Schema<ICompany>(
       default: "",
       maxlength: 120,
     },
+    totalRevenue: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );
+
+if (process.env.NODE_ENV !== "production" && mongoose.models.Company) {
+  mongoose.deleteModel("Company");
+}
 
 export const Company: Model<ICompany> =
   mongoose.models.Company || mongoose.model<ICompany>("Company", CompanySchema);

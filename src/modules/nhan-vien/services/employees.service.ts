@@ -47,10 +47,12 @@ export const employeeBaseSchema = z.object({
 
 export const createEmployeeSchema = employeeBaseSchema.extend({
   password: z.string().optional(),
+  dob: z.string().refine((val) => !Number.isNaN(Date.parse(val)), "Ngày sinh không hợp lệ").optional(),
 });
 
 export const updateEmployeeSchema = employeeBaseSchema.extend({
   password: z.string().optional().default(""),
+  dob: z.string().refine((val) => !Number.isNaN(Date.parse(val)), "Ngày sinh không hợp lệ").optional(),
 });
 
 export interface EmployeesQueryInput {
@@ -74,7 +76,7 @@ export function serializeEmployee(doc: {
   avatar?: string;
   username: string;
   isActive: boolean;
-  dob: Date;
+  dob?: Date;
 }): EmployeeItem {
   return {
     id: doc._id.toString(),

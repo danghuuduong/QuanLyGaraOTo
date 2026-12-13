@@ -275,6 +275,7 @@ export async function queryRepairHistories({
     rawCompanies,
     rawStaffs,
     employeeDocs,
+    revenueAgg,
   ] = await Promise.all([
     RepairHistory.find(filter)
       .sort({ repairedAt: -1, createdAt: -1 })
@@ -291,6 +292,10 @@ export async function queryRepairHistories({
     RepairHistory.distinct("companyName"),
     RepairHistory.distinct("staffNames"),
     Employee.find({ isActive: true }).select("name").lean(),
+    RepairHistory.aggregate<{ totalRevenue: number }>([
+      { $match: filter },
+      { $group: { _id: null, totalRevenue: { $sum: { $ifNull: ["$paidAmount", 0] } } } },
+    ]),
   ]);
 
   const companies = rawCompanies
@@ -317,6 +322,7 @@ export async function queryRepairHistories({
       totalCount,
       doingCount,
       totalPartsUsed: partsAgg[0]?.totalParts ?? 0,
+      totalRevenue: revenueAgg[0]?.totalRevenue ?? 0,
     },
     filterOptions: {
       companies,

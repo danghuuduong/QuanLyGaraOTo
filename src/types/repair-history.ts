@@ -27,6 +27,7 @@ export interface RepairHistoryStats {
   totalCount: number;
   doingCount: number;
   totalPartsUsed: number;
+  totalRevenue?: number;
 }
 
 export interface RepairFilterOptions {

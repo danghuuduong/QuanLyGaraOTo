@@ -107,7 +107,7 @@ export function EmployeeModal({
 
   const handleSubmit = async () => {
     try {
-      const values = form.getValues();
+      const values = form.getFieldsValue();
       setSubmitting(true);
 
       const endpoint = isEdit
@@ -142,6 +142,7 @@ export function EmployeeModal({
           (isEdit
             ? "Không thể cập nhật thông tin nhân viên."
             : "Không thể thêm nhân viên.");
+        console.log('errorMsg', errorMsg)
         if (payload.field) {
           form.setFields([{ name: payload.field, errors: [errorMsg] }]);
         }
@@ -151,9 +152,9 @@ export function EmployeeModal({
 
       message.success(
         payload.message ||
-          (isEdit
-            ? "Cập nhật nhân viên thành công"
-            : "Thêm nhân viên thành công")
+        (isEdit
+          ? "Cập nhật nhân viên thành công"
+          : "Thêm nhân viên thành công")
       );
       onClose();
       onSuccess();
@@ -236,7 +237,7 @@ export function EmployeeModal({
               {
                 validator: (_rule, val: string | undefined) => {
                   if (!val) return Promise.resolve();
-                  if (!EMPLOYEE_POSITIONS.map((item) => item.value).includes(val)) {
+                  if (!EMPLOYEE_POSITIONS.some((item) => item.value === val)) {
                     return Promise.reject(new Error("Vui lòng chọn chức vụ"));
                   }
                   return Promise.resolve();

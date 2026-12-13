@@ -103,10 +103,11 @@ export function LeaveManagementTab({
     setSavingDate(dateStr);
     try {
       if (existing) {
-        const res = await fetch(
-          `/api/employees/${employeeId}/leaves?date=${dateStr}`,
-          { method: "DELETE" }
-        );
+        const res = await fetch(`/api/employees/${employeeId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "delete_leave", date: dateStr }),
+        });
         const data = (await res.json().catch(() => ({}))) as { message?: string };
         if (!res.ok) {
           message.error(data.message || "Không thể huỷ ngày nghỉ.");
@@ -118,10 +119,14 @@ export function LeaveManagementTab({
           message.warning(`Đã hết 3 lượt nghỉ phép có lương trong năm ${selectedYear}.`);
           return;
         }
-        const res = await fetch(`/api/employees/${employeeId}/leaves`, {
+        const res = await fetch(`/api/employees/${employeeId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ date: dateStr, type: leaveType }),
+          body: JSON.stringify({
+            action: "toggle_leave",
+            date: dateStr,
+            type: leaveType,
+          }),
         });
         const data = (await res.json().catch(() => ({}))) as { message?: string };
         if (!res.ok) {

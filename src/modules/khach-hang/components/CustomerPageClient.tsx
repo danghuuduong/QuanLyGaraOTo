@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
+import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
 import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
@@ -36,6 +37,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const [deleteTarget, setDeleteTarget] = useState<CustomerItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const [companiesData, setCompaniesData] = useState<CompanySummaryItem[]>([]);
   const [companiesLoading, setCompaniesLoading] = useState(false);
@@ -487,6 +489,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
             <AppButton
               icon={<Download className="h-4 w-4" />}
               className=" !bg-green-500 !text-white"
+              onClick={() => setExportOpen(true)}
             >
               Xuất file
             </AppButton>
@@ -604,6 +607,29 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         editingCompany={editingCompany}
         onClose={() => setCompanyModalOpen(false)}
         onSuccess={handleCompanySyncSuccess}
+      />
+
+      <ExportPreviewModal<CustomerItem>
+        open={exportOpen}
+        title="Xem trước dữ liệu Khách hàng"
+        fileName="khach-hang"
+        dataSource={data.items}
+        onClose={() => setExportOpen(false)}
+        columns={[
+          { title: "Tên khách hàng", key: "name" },
+          { title: "Biển số", key: "plate" },
+          {
+            title: "Công ty",
+            key: "companyName",
+            render: (r) => r.companyName || "—",
+          },
+          { title: "Số lần sửa", key: "repairCount" },
+          {
+            title: "Doanh thu",
+            key: "totalRevenue",
+            render: (r) => `${(r.totalRevenue ?? 0).toLocaleString("vi-VN")} đ`,
+          },
+        ]}
       />
 
       <ConfirmModal

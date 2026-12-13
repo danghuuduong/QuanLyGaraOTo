@@ -59,20 +59,18 @@ export function SalaryTransactionModal({
         ? (values.month ?? dayjs(defaultMonth, "YYYY-MM")).format("YYYY-MM")
         : values.transactionDate.format("YYYY-MM");
 
-      const response = await fetch(
-        `/api/employees/${employee.id}/salary-transactions`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type,
-            amount: Number(values.amount),
-            month: monthStr,
-            transactionDate: values.transactionDate.toISOString(),
-            note: values.note?.trim() ?? "",
-          }),
-        }
-      );
+      const response = await fetch(`/api/employees/${employee.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_salary_tx",
+          type,
+          amount: Number(values.amount),
+          month: monthStr,
+          paidAt: values.transactionDate.toISOString(),
+          note: values.note?.trim() ?? "",
+        }),
+      });
 
       const data = (await response.json().catch(() => ({}))) as {
         message?: string;
@@ -151,7 +149,7 @@ export function SalaryTransactionModal({
             formatter={(value) =>
               `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
             }
-            parser={(value) => Number((value ?? "0").replace(/,/g, ""))}
+            parser={(value) => Number((value ?? "0").replace(/,/g, "")) as 1}
             addonAfter="đ"
           />
         </Form.Item>

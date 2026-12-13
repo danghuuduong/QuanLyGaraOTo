@@ -115,7 +115,7 @@ export async function queryCustomers({
     plate: doc.plate,
     companyName: doc.companyName ?? "",
     repairCount: countMap.get(`${doc.name}::${doc.plate}`) ?? 0,
-    totalRevenue: revenueMap.get(`${doc.name}::${doc.plate}`) ?? 0,
+    totalRevenue: doc.totalRevenue ?? 0,
     createdAt: doc.createdAt.toISOString(),
   }));
 

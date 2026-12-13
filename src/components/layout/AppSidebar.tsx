@@ -14,7 +14,9 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
+import { isNavKeyHidden } from "@/lib/permissions";
 import { NAV_ITEMS } from "./navigation";
 
 const NAV_ICONS: Record<string, ReactNode> = {
@@ -36,6 +38,9 @@ interface AppSidebarProps {
 
 export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const role = session?.user?.role;
+  const visibleItems = NAV_ITEMS.filter((item) => !isNavKeyHidden(role, item.key));
 
   return (
     <div className="flex h-full flex-col bg-white">
@@ -57,7 +62,7 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {NAV_ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const disabled = item.isHide === true;
 
           const isActive =

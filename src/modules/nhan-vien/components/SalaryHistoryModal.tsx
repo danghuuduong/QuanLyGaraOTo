@@ -78,30 +78,20 @@ export function SalaryHistoryModal({
     if (!employee) return;
     setLoading(true);
     try {
-      const [txRes, leaveRes] = await Promise.all([
-        fetch(`/api/employees/${employee.id}/salary-transactions`, {
-          cache: "no-store",
-        }),
-        fetch(`/api/employees/${employee.id}/leaves`, {
-          cache: "no-store",
-        }),
-      ]);
-      const payload = (await txRes.json()) as {
-        items?: SalaryTransactionItem[];
+      const res = await fetch(`/api/employees/${employee.id}`, {
+        cache: "no-store",
+      });
+      const payload = (await res.json()) as {
+        salaryTransactions?: SalaryTransactionItem[];
+        leaves?: EmployeeLeaveItem[];
         message?: string;
       };
-      if (!txRes.ok) {
+      if (!res.ok) {
         message.error(payload.message || "Không thể tải lịch sử lương.");
         return;
       }
-      setAllItems(payload.items ?? []);
-
-      if (leaveRes.ok) {
-        const leavePayload = (await leaveRes.json()) as {
-          items?: EmployeeLeaveItem[];
-        };
-        setLeaves(leavePayload.items ?? []);
-      }
+      setAllItems(payload.salaryTransactions ?? []);
+      setLeaves(payload.leaves ?? []);
     } catch {
       message.error("Lỗi kết nối máy chủ khi tải lịch sử lương.");
     } finally {
@@ -223,20 +213,18 @@ export function SalaryHistoryModal({
     setSubmittingAdvance(true);
     try {
       const now = dayjs();
-      const response = await fetch(
-        `/api/employees/${employee.id}/salary-transactions`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "advance",
-            amount: Number(advanceAmountInput),
-            month: now.format("YYYY-MM"),
-            transactionDate: now.toISOString(),
-            note: "",
-          }),
-        }
-      );
+      const response = await fetch(`/api/employees/${employee.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_salary_tx",
+          type: "advance",
+          amount: Number(advanceAmountInput),
+          month: now.format("YYYY-MM"),
+          paidAt: now.toISOString(),
+          note: "",
+        }),
+      });
 
       const data = (await response.json().catch(() => ({}))) as {
         message?: string;
@@ -263,14 +251,15 @@ export function SalaryHistoryModal({
       return;
     }
     try {
-      const response = await fetch(
-        `/api/employees/${employee.id}/salary-transactions/${txId}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ amount: Number(editingAmount) }),
-        }
-      );
+      const response = await fetch(`/api/employees/${employee.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_salary_tx",
+          txId,
+          amount: Number(editingAmount),
+        }),
+      });
       const data = (await response.json().catch(() => ({}))) as { message?: string };
       if (!response.ok) {
         message.error(data.message || "Không thể cập nhật.");
@@ -289,10 +278,11 @@ export function SalaryHistoryModal({
   const handleDeleteAdvance = async (txId: string) => {
     if (!employee) return;
     try {
-      const response = await fetch(
-        `/api/employees/${employee.id}/salary-transactions/${txId}`,
-        { method: "DELETE" }
-      );
+      const response = await fetch(`/api/employees/${employee.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_salary_tx", txId }),
+      });
       const data = (await response.json().catch(() => ({}))) as { message?: string };
       if (!response.ok) {
         message.error(data.message || "Không thể xoá.");
@@ -313,26 +303,24 @@ export function SalaryHistoryModal({
       setSubmitting(true);
 
       const monthStr = `${selectedYear}-${String(selectedMonthNum).padStart(2, "0")}`;
-      const response = await fetch(
-        `/api/employees/${employee.id}/salary-transactions`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "payment",
-            amount: Math.max(
-              0,
-              Number(values.amount) - selectedMonthStats.unpaidDeduction
-            ),
-            deductAdvanceAmount: Number(values.deductAdvanceAmount ?? 0),
-            month: monthStr,
-            transactionDate: values.transactionDate
-              ? values.transactionDate.toISOString()
-              : new Date().toISOString(),
-            note: values.note?.trim() ?? "",
-          }),
-        }
-      );
+      const response = await fetch(`/api/employees/${employee.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_salary_tx",
+          type: "payment",
+          amount: Math.max(
+            0,
+            Number(values.amount) - selectedMonthStats.unpaidDeduction
+          ),
+          deductedAdvanceAmount: Number(values.deductAdvanceAmount ?? 0),
+          month: monthStr,
+          paidAt: values.transactionDate
+            ? values.transactionDate.toISOString()
+            : new Date().toISOString(),
+          note: values.note?.trim() ?? "",
+        }),
+      });
 
       const data = (await response.json().catch(() => ({}))) as {
         message?: string;
@@ -458,22 +446,40 @@ export function SalaryHistoryModal({
             </div>
           );
         }
+        const canDelete =
+          record.amount === 0 || (record.settledAmount ?? 0) >= record.amount;
+        const canEdit = (record.settledAmount ?? 0) === 0 && record.amount > 0;
         return (
           <div className="flex items-center justify-center gap-1">
-            <Popconfirm
-              title="Xoá lần ứng này?"
-              okText="Xoá"
-              cancelText="Huỷ"
-              onConfirm={() => void handleDeleteAdvance(record.id)}
-            >
+            {canEdit && (
               <button
                 type="button"
-                className="cursor-pointer rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600"
-                title="Xoá"
+                onClick={() => {
+                  setEditingTxId(record.id);
+                  setEditingAmount(record.amount);
+                }}
+                className="cursor-pointer rounded p-1 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
+                title="Sửa số tiền"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Pencil className="h-3.5 w-3.5" />
               </button>
-            </Popconfirm>
+            )}
+            {canDelete && (
+              <Popconfirm
+                title="Xoá lần ứng này?"
+                okText="Xoá"
+                cancelText="Huỷ"
+                onConfirm={() => void handleDeleteAdvance(record.id)}
+              >
+                <button
+                  type="button"
+                  className="cursor-pointer rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                  title="Xoá"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </Popconfirm>
+            )}
           </div>
         );
       },
@@ -602,7 +608,7 @@ export function SalaryHistoryModal({
                                 `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
                               }
                               parser={(value) =>
-                                Number((value ?? "0").replace(/,/g, ""))
+                                Number((value ?? "0").replace(/,/g, "")) as 0
                               }
                               addonAfter="đ"
                             />
@@ -642,7 +648,7 @@ export function SalaryHistoryModal({
                                 `${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
                               }
                               parser={(value) =>
-                                Number((value ?? "0").replace(/,/g, ""))
+                                Number((value ?? "0").replace(/,/g, "")) as 0
                               }
                               addonAfter="đ"
                             />

@@ -97,7 +97,8 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           `/api/employees?${searchParams.toString()}`,
           { cache: "no-store" }
         );
-        const payload = (await response.json()) as EmployeesListResponse & {
+        const text = await response.text();
+        const payload = (text ? JSON.parse(text) : {}) as EmployeesListResponse & {
           message?: string;
         };
 
@@ -107,13 +108,14 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
         }
 
         setData(payload);
-      } catch {
+      } catch (error) {
+        console.error("fetchEmployees error:", error);
         message.error("Lỗi kết nối máy chủ khi tải danh sách nhân viên.");
       } finally {
         setLoading(false);
       }
     },
-    [message]
+    [message, selectedMonth]
   );
 
   useEffect(() => {
@@ -300,37 +302,18 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
         </span>
       ),
     },
-    // {
-    //   title: "Còn phải trả",
-    //   dataIndex: "remainingSalary",
-    //   key: "remainingSalary",
-    //   width: 145,
-    //   align: "right",
-    //   render: (remaining: number | undefined, record: EmployeeItem) => {
-    //     const val =
-    //       remaining ??
-    //       Math.max(
-    //         0,
-    //         record.baseSalary -
-    //         (record.paidAmount ?? 0) -
-    //         (record.advanceAmount ?? 0)
-    //       );
-    //     return (
-    //       <span className="font-semibold text-blue-700 tabular-nums">
-    //         {formatCurrencyVND(val)}
-    //       </span>
-    //     );
-    //   },
-    // },
-    // {
-    //   title: "Tài khoản",
-    //   dataIndex: "username",
-    //   key: "username",
-    //   width: 145,
-    //   render: (username: string) => (
-    //     <span className="text-gray-700">{username}</span>
-    //   ),
-    // },
+    {
+      title: "Đang nợ",
+      dataIndex: "debtAmount",
+      key: "debtAmount",
+      width: 140,
+      align: "right",
+      render: (debt?: number) => (
+        <span className="font-medium text-red-600 tabular-nums">
+          {formatCurrencyVND(debt ?? 0)}
+        </span>
+      ),
+    },
     {
       title: "Địa chỉ",
       dataIndex: "address",
@@ -362,16 +345,17 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
             onClick={() =>
               setSalaryHistoryModal({ open: true, employee: record })
             }
-            className="cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px] 
-              border border-emerald-200 bg-emerald-50 px-2
-               text-emerald-600 transition-colors hover:border-emerald-300
-                hover:bg-emerald-100"
+            className={`cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px]
+            border border-emerald-200 bg-emerald-50 px-2
+            text-emerald-600 transition-colors hover:border-emerald-300
+            hover:bg-emerald-100 ${record.position === "quan_ly" ? "invisible" : ""}`}
           >
             <span className="flex flex-col">
               <span className="text-xs font-medium">Lương & Ứng</span>
               <span className="text-xs font-medium">Nghỉ Phép</span>
             </span>
           </button>
+
 
           <Tooltip title="Chỉnh sửa">
             <button
@@ -384,16 +368,20 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
             </button>
           </Tooltip>
 
-          <Tooltip title="Xóa">
+          <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
             <button
               type="button"
               aria-label={`Xóa ${record.name}`}
+              aria-hidden={record.position === "quan_ly"}
+              tabIndex={record.position === "quan_ly" ? -1 : 0}
               onClick={() => setDeleteTarget(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+              className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
+                }`}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </Tooltip>
+
         </div>
       ),
     },

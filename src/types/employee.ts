@@ -13,7 +13,7 @@ export interface EmployeeItem {
   avatar: string;
   username: string;
   isActive: boolean;
-  dob: Date;
+  dob?: Date;
 }
 
 export type SalaryTransactionType = "payment" | "advance";

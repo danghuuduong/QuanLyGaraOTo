@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { Company } from "@/models/Company";
+import { Customer } from "@/models/Customer";
 import { RepairHistory } from "@/models/RepairHistory";
 import { StockExportHistory } from "@/models/StockExportHistory";
 import { Transaction } from "@/models/Transaction";
@@ -202,8 +204,10 @@ export async function PUT(request: Request, context: RouteContext) {
       );
     }
 
+    const userId = session.user.id;
     const dbSession = await mongoose.startSession();
-    let updated: Awaited<ReturnType<typeof RepairHistory.findByIdAndUpdate>> = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let updated: any = null;
 
     await dbSession.withTransaction(async () => {
       updated = await RepairHistory.findByIdAndUpdate(
@@ -233,7 +237,7 @@ export async function PUT(request: Request, context: RouteContext) {
               amount: paidAmount ?? 0,
               date: new Date(repairedAt),
               note: note || `Sửa xe ${plate} - ${customerName}`,
-              createdBy: session.user.id,
+              createdBy: userId,
             },
           },
           { upsert: true, session: dbSession }
@@ -259,6 +263,22 @@ export async function PUT(request: Request, context: RouteContext) {
           },
           { upsert: true, session: dbSession }
         );
+
+        const revenueDelta = (paidAmount ?? 0) - (existing.paidAmount ?? 0);
+        if (revenueDelta !== 0) {
+          await Customer.findOneAndUpdate(
+            { name: customerName, plate },
+            { $inc: { totalRevenue: revenueDelta } },
+            { session: dbSession }
+          );
+          if (companyName?.trim()) {
+            await Company.findOneAndUpdate(
+              { name: companyName.trim() },
+              { $inc: { totalRevenue: revenueDelta } },
+              { upsert: true, session: dbSession }
+            );
+          }
+        }
       }
     });
 

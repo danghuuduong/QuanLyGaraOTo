@@ -80,14 +80,9 @@ export default function ProfilePage() {
             <h2 className="truncate text-2xl font-bold text-gray-900">
               {user.name || "Chưa có tên"}
             </h2>
-            <p className="mt-1 truncate text-gray-500">{user.email}</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-              {positionLabel && (
-                <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                  {positionLabel}
-                </span>
-                
-              )}
+            <p className="mt-1 truncate text-gray-500">Tài khoản : {user.email}</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2 items-center sm:justify-start">
+              <span> Chức vụ: </span>
               <span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-medium text-[#F25C05]">
                 {user.roleLabel}
               </span>
@@ -222,9 +217,8 @@ function InfoRow({
       <div className="min-w-0">
         <p className="text-sm text-gray-500">{label}</p>
         <p
-          className={`mt-0.5 break-words font-medium ${
-            value ? "text-gray-900" : "text-gray-400"
-          }`}
+          className={`mt-0.5 break-words font-medium ${value ? "text-gray-900" : "text-gray-400"
+            }`}
         >
           {value || "Chưa cập nhật"}
         </p>
@@ -252,7 +246,6 @@ function EditProfileForm({ user, onSaved, onCancel }: EditProfileFormProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: values.name,
-          email: values.email,
           phone: values.phone,
           dob: values.dob,
           address: values.address,
@@ -298,13 +291,13 @@ function EditProfileForm({ user, onSaved, onCancel }: EditProfileFormProps) {
           <Input placeholder="Họ và tên" className="!h-10" autoComplete="name" />
         </Form.Item>
 
-        <Form.Item
+        {/* <Form.Item
           label="Email"
           name="email"
           rules={[{ type: "email", message: "Email không đúng định dạng" }]}
         >
           <Input placeholder="Email" className="!h-10" autoComplete="email" />
-        </Form.Item>
+        </Form.Item> */}
 
         <Form.Item
           label="Số điện thoại"
@@ -361,7 +354,7 @@ function ChangePasswordModal({
     if (submitting) return;
     setSubmitting(true);
     try {
-      const res = await fetch("/api/profile/change-password", {
+      const res = await fetch("/api/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -375,6 +368,7 @@ function ChangePasswordModal({
       if (res.ok) {
         message.success(data.message);
         handleClose();
+        await signOut({ callbackUrl: "/login" });
       } else {
         // Giữ modal mở để người dùng sửa lại
         message.error(data.message || "Không thể đổi mật khẩu.");

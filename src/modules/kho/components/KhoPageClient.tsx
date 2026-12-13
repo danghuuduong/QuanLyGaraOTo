@@ -1,12 +1,13 @@
 "use client";
 
-import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
+import { App, Card, Input, Popconfirm, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Copy, Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
+import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
 import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
@@ -39,13 +40,13 @@ interface KhoPageClientProps {
 }
 
 export function KhoPageClient({ initialData }: KhoPageClientProps) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { headerSearch } = useHeaderSearch();
 
   const [data, setData] = useState<MaterialsListResponse>(initialData);
-  const [activeTab, setActiveTab] = useState<"materials" | "export_history">(
-    "materials"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "materials" | "export_history" | "import_history"
+  >("materials");
   const [statusFilter, setStatusFilter] = useState<KhoTab>("all");
   const [exportData, setExportData] = useState<{
     items: StockExportHistoryItem[];
@@ -54,6 +55,22 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     pageSize: number;
   }>({ items: [], total: 0, page: 1, pageSize: 10 });
   const [exportLoading, setExportLoading] = useState(false);
+  const [importData, setImportData] = useState<{
+    items: {
+      id: string;
+      materialId: string;
+      materialCode: string;
+      materialName: string;
+      quantity: number;
+      importPrice: number;
+      importedAt: string;
+      note: string;
+    }[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }>({ items: [], total: 0, page: 1, pageSize: 10 });
+  const [importLoading, setImportLoading] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
   const [pageSize, setPageSize] = useState(initialData.pageSize);
@@ -62,6 +79,11 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<MaterialModalMode>("create");
   const [targetItem, setTargetItem] = useState<MaterialItem | null>(null);
+  const [selectedMaterialKeys, setSelectedMaterialKeys] = useState<React.Key[]>([]);
+  const [selectedExportKeys, setSelectedExportKeys] = useState<React.Key[]>([]);
+  const [selectedImportKeys, setSelectedImportKeys] = useState<React.Key[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<MaterialItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -150,6 +172,49 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     [message]
   );
 
+  const fetchImportHistory = useCallback(
+    async (params: {
+      nextPage: number;
+      nextPageSize: number;
+      nextSearch: string;
+    }) => {
+      setImportLoading(true);
+      try {
+        const searchParams = new URLSearchParams({
+          page: String(params.nextPage),
+          pageSize: String(params.nextPageSize),
+          search: params.nextSearch,
+        });
+        const response = await fetch(
+          `/api/kho/lich-su-nhap-kho?${searchParams.toString()}`,
+          { cache: "no-store" }
+        );
+        const payload = (await response.json()) as {
+          items: typeof importData.items;
+          total: number;
+          page: number;
+          pageSize: number;
+          message?: string;
+        };
+        if (!response.ok) {
+          message.error(payload.message || "Không thể tải lịch sử nhập kho.");
+          return;
+        }
+        setImportData({
+          items: payload.items ?? [],
+          total: payload.total ?? 0,
+          page: payload.page ?? params.nextPage,
+          pageSize: payload.pageSize ?? params.nextPageSize,
+        });
+      } catch {
+        message.error("Lỗi kết nối máy chủ khi tải lịch sử nhập kho.");
+      } finally {
+        setImportLoading(false);
+      }
+    },
+    [message]
+  );
+
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -159,6 +224,12 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     const timer = setTimeout(() => {
       if (activeTab === "export_history") {
         void fetchExportHistory({
+          nextPage: page,
+          nextPageSize: pageSize,
+          nextSearch: effectiveSearch,
+        });
+      } else if (activeTab === "import_history") {
+        void fetchImportHistory({
           nextPage: page,
           nextPageSize: pageSize,
           nextSearch: effectiveSearch,
@@ -182,10 +253,11 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     effectiveSearch,
     fetchMaterials,
     fetchExportHistory,
+    fetchImportHistory,
   ]);
 
   const handleTabChange = (nextTab: KhoTab) => {
-    setTab(nextTab);
+    setStatusFilter(nextTab);
     setPage(1);
   };
 
@@ -217,6 +289,12 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     setModalOpen(true);
   };
 
+  const openImportMoreModal = (record: MaterialItem) => {
+    setModalMode("import_more");
+    setTargetItem(record);
+    setModalOpen(true);
+  };
+
   const handleModalSuccess = () => {
     if (modalMode !== "edit" && page !== 1) {
       setPage(1);
@@ -228,6 +306,13 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
       nextTab: statusFilter,
       nextSearch: effectiveSearch,
     });
+    if (activeTab === "import_history") {
+      void fetchImportHistory({
+        nextPage: page,
+        nextPageSize: pageSize,
+        nextSearch: effectiveSearch,
+      });
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -339,10 +424,21 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
     {
       title: "Thao tác",
       key: "actions",
-      width: 112,
+      width: 140,
       align: "center",
       render: (_value, record) => (
         <div className="flex items-center justify-center gap-1 cursor-pointer">
+          <Tooltip title="Nhập thêm">
+            <button
+              type="button"
+              aria-label={`Nhập thêm ${record.name}`}
+              onClick={() => openImportMoreModal(record)}
+              className="cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </Tooltip>
+
           <Tooltip title="Chỉnh sửa">
             <button
               type="button"
@@ -452,6 +548,156 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
         <span className="text-gray-600">{val || "—"}</span>
       ),
     },
+    {
+      title: "Thao tác",
+      key: "actions",
+      width: 80,
+      align: "center",
+      render: (_: unknown, record: StockExportHistoryItem) => (
+        <Popconfirm
+          title="Xoá bản ghi xuất kho này?"
+          okText="Xoá"
+          okType="danger"
+          cancelText="Huỷ"
+          onConfirm={async () => {
+            const res = await fetch("/api/kho/lich-su-xuat-kho", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: [record.id] }),
+            });
+            const payload = (await res.json().catch(() => ({}))) as {
+              message?: string;
+            };
+            if (!res.ok) {
+              message.error(payload.message || "Không thể xoá.");
+              return;
+            }
+            message.success(payload.message || "Đã xoá.");
+            void fetchExportHistory({
+              nextPage: page,
+              nextPageSize: pageSize,
+              nextSearch: effectiveSearch,
+            });
+          }}
+        >
+          <button
+            type="button"
+            className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+            title="Xoá"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </Popconfirm>
+      ),
+    },
+  ];
+
+  const importColumns: ColumnsType<(typeof importData.items)[number]> = [
+    {
+      title: "Ngày nhập",
+      dataIndex: "importedAt",
+      key: "importedAt",
+      width: 140,
+      render: (val: string) => (
+        <span className="text-[13px] text-gray-700">
+          {new Date(val).toLocaleDateString("vi-VN")}
+        </span>
+      ),
+    },
+    {
+      title: "Mã vật tư",
+      dataIndex: "materialCode",
+      key: "materialCode",
+      width: 130,
+      render: (val: string) => (
+        <span className="font-mono text-[13px] font-medium text-gray-900">
+          {val}
+        </span>
+      ),
+    },
+    {
+      title: "Tên vật tư",
+      dataIndex: "materialName",
+      key: "materialName",
+      width: 220,
+      render: (val: string) => (
+        <span className="text-[13px] font-medium text-gray-900">{val}</span>
+      ),
+    },
+    {
+      title: "Số lượng",
+      dataIndex: "quantity",
+      key: "quantity",
+      width: 110,
+      align: "right",
+      render: (val: number) => (
+        <span className="font-semibold text-emerald-700">
+          +{val.toLocaleString("vi-VN")}
+        </span>
+      ),
+    },
+    {
+      title: "Giá nhập",
+      dataIndex: "importPrice",
+      key: "importPrice",
+      width: 140,
+      align: "right",
+      render: (val: number) => (
+        <span className="text-[13px] text-gray-700">
+          {val.toLocaleString("vi-VN")} đ
+        </span>
+      ),
+    },
+    {
+      title: "Ghi chú",
+      dataIndex: "note",
+      key: "note",
+      render: (val: string) => (
+        <span className="text-[13px] text-gray-600">{val || "—"}</span>
+      ),
+    },
+    {
+      title: "Thao tác",
+      key: "actions",
+      width: 80,
+      align: "center",
+      render: (_: unknown, record: (typeof importData.items)[number]) => (
+        <Popconfirm
+          title="Xoá bản ghi nhập kho này?"
+          okText="Xoá"
+          okType="danger"
+          cancelText="Huỷ"
+          onConfirm={async () => {
+            const res = await fetch("/api/kho/lich-su-nhap-kho", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: [record.id] }),
+            });
+            const payload = (await res.json().catch(() => ({}))) as {
+              message?: string;
+            };
+            if (!res.ok) {
+              message.error(payload.message || "Không thể xoá.");
+              return;
+            }
+            message.success(payload.message || "Đã xoá.");
+            void fetchImportHistory({
+              nextPage: page,
+              nextPageSize: pageSize,
+              nextSearch: effectiveSearch,
+            });
+          }}
+        >
+          <button
+            type="button"
+            className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+            title="Xoá"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </Popconfirm>
+      ),
+    },
   ];
 
   return (
@@ -464,11 +710,14 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
             <Segmented
               value={activeTab}
               onChange={(val) => {
-                setActiveTab(val as "materials" | "export_history");
+                setActiveTab(
+                  val as "materials" | "export_history" | "import_history"
+                );
                 setPage(1);
               }}
               options={[
                 { label: "Kho vật tư", value: "materials" },
+                { label: "Lịch sử nhập kho", value: "import_history" },
                 { label: "Lịch sử xuất kho", value: "export_history" },
               ]}
             />
@@ -503,6 +752,94 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
               />
             </div>
 
+            {(activeTab === "materials"
+              ? selectedMaterialKeys.length > 0
+              : activeTab === "export_history"
+                ? selectedExportKeys.length > 0
+                : selectedImportKeys.length > 0) && (
+              <AppButton
+                variant="danger"
+                icon={<Trash2 className="h-4 w-4" />}
+                loading={bulkDeleting}
+                onClick={() => {
+                  const isExport = activeTab === "export_history";
+                  const isImport = activeTab === "import_history";
+                  const ids = (
+                    isExport
+                      ? selectedExportKeys
+                      : isImport
+                        ? selectedImportKeys
+                        : selectedMaterialKeys
+                  ).map(String);
+                  modal.confirm({
+                    title: isExport
+                      ? `Xoá ${ids.length} bản ghi lịch sử xuất kho?`
+                      : isImport
+                        ? `Xoá ${ids.length} bản ghi lịch sử nhập kho?`
+                        : `Xoá ${ids.length} vật tư đã chọn?`,
+                    content: "Hành động này không thể hoàn tác.",
+                    okText: "Xoá",
+                    okType: "danger",
+                    cancelText: "Huỷ",
+                    onOk: async () => {
+                      setBulkDeleting(true);
+                      try {
+                        const res = await fetch(
+                          isExport
+                            ? "/api/kho/lich-su-xuat-kho"
+                            : isImport
+                              ? "/api/kho/lich-su-nhap-kho"
+                              : "/api/materials",
+                          {
+                            method: "DELETE",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ ids }),
+                          }
+                        );
+                        const payload = (await res.json().catch(() => ({}))) as {
+                          message?: string;
+                        };
+                        if (!res.ok) {
+                          message.error(payload.message || "Không thể xoá.");
+                          return;
+                        }
+                        message.success(payload.message || "Đã xoá thành công.");
+                        if (isExport) {
+                          setSelectedExportKeys([]);
+                          fetchExportHistory({ nextPage: page, nextPageSize: pageSize, nextSearch: localSearch });
+                        } else if (isImport) {
+                          setSelectedImportKeys([]);
+                          fetchImportHistory({ nextPage: page, nextPageSize: pageSize, nextSearch: localSearch });
+                        } else {
+                          setSelectedMaterialKeys([]);
+                          fetchMaterials({ nextPage: page, nextPageSize: pageSize, nextTab: statusFilter, nextSearch: localSearch });
+                        }
+                      } finally {
+                        setBulkDeleting(false);
+                      }
+                    },
+                  });
+                }}
+                className="!h-[38px] !px-4"
+              >
+                Xoá đã chọn (
+                {activeTab === "materials"
+                  ? selectedMaterialKeys.length
+                  : activeTab === "export_history"
+                    ? selectedExportKeys.length
+                    : selectedImportKeys.length}
+                )
+              </AppButton>
+            )}
+
+            <AppButton
+              icon={<Download className="h-4 w-4" />}
+              className="!h-[38px] !bg-green-500 !px-4 !text-white"
+              onClick={() => setExportOpen(true)}
+            >
+              Xuất file
+            </AppButton>
+
             <AppButton
               variant="primary"
               icon={<Plus className="h-4 w-4" />}
@@ -524,18 +861,41 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
             pageSize={exportData.pageSize}
             total={exportData.total}
             onPageChange={handlePageChange}
+            rowSelection={{
+              selectedRowKeys: selectedExportKeys,
+              onChange: (keys) => setSelectedExportKeys(keys),
+            }}
+          />
+        ) : activeTab === "import_history" ? (
+          <DataTable<(typeof importData.items)[number]>
+            rowKey="id"
+            columns={importColumns}
+            dataSource={importData.items}
+            loading={importLoading}
+            page={importData.page}
+            pageSize={importData.pageSize}
+            total={importData.total}
+            onPageChange={handlePageChange}
+            rowSelection={{
+              selectedRowKeys: selectedImportKeys,
+              onChange: (keys) => setSelectedImportKeys(keys),
+            }}
           />
         ) : (
           <DataTable<MaterialItem>
-          rowKey="id"
-          columns={columns}
-          dataSource={data.items}
-          loading={loading}
-          page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
-          onPageChange={handlePageChange}
-        />
+            rowKey="id"
+            columns={columns}
+            dataSource={data.items}
+            loading={loading}
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPageChange={handlePageChange}
+            rowSelection={{
+              selectedRowKeys: selectedMaterialKeys,
+              onChange: (keys) => setSelectedMaterialKeys(keys),
+            }}
+          />
         )}
 
         <ImportStockModal
@@ -562,6 +922,25 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
           loading={deleting}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteTarget(null)}
+        />
+
+        <ExportPreviewModal<MaterialItem>
+          open={exportOpen}
+          title="Xem trước dữ liệu Kho vật tư"
+          fileName="kho-vat-tu"
+          dataSource={data.items}
+          onClose={() => setExportOpen(false)}
+          columns={[
+            { title: "Mã vật tư", key: "code" },
+            { title: "Tên vật tư", key: "name" },
+            { title: "Đơn vị", key: "unit" },
+            { title: "Tồn kho", key: "quantity" },
+            {
+              title: "Giá nhập",
+              key: "importPrice",
+              render: (r) => `${(r.importPrice ?? 0).toLocaleString("vi-VN")} đ`,
+            },
+          ]}
         />
       </div>
     </Card>

@@ -19,6 +19,7 @@ export interface IEmployee extends Document {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  dob?: Date;
 }
 
 const EmployeeSchema = new Schema<IEmployee>(
@@ -45,6 +46,7 @@ const EmployeeSchema = new Schema<IEmployee>(
     },
     userId: { type: Schema.Types.ObjectId, ref: "User" },
     isActive: { type: Boolean, default: true },
+    dob: { type: Date },
   },
   {
     timestamps: true,

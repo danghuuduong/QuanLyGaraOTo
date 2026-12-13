@@ -71,7 +71,7 @@ export function OverviewPageClient() {
   );
 
   const [selectedYear, setSelectedYear] = useState<number | undefined>(
-    undefined
+    currentDate.getFullYear()
   );
 
   const [loading, setLoading] = useState(true);
@@ -190,20 +190,22 @@ export function OverviewPageClient() {
       <div className="space-y-5">
 
         {/* Bộ lọc thời gian */}
-        <div className="flex flex-wrap items-center justify-start gap-2 border-b border-gray-200 pb-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-b border-gray-200 pb-3">
 
           {/* Chọn tháng */}
           <Select
+            size="small"
             allowClear
             value={selectedMonth}
             onChange={(value) => setSelectedMonth(value)}
             options={monthOptions}
-            placeholder="Chọn tháng"
-            className="w-36"
+            placeholder="Tháng"
+            className="w-28"
           />
 
           {/* Chọn năm */}
           <Select
+            size="small"
             allowClear
             value={selectedYear}
             onChange={(value) => {
@@ -216,8 +218,8 @@ export function OverviewPageClient() {
               }
             }}
             options={yearOptions}
-            placeholder="Chọn năm"
-            className="w-32"
+            placeholder="Năm"
+            className="w-28"
           />
 
           {/* Nút Toàn bộ */}
@@ -227,7 +229,7 @@ export function OverviewPageClient() {
               setSelectedMonth(undefined);
               setSelectedYear(undefined);
             }}
-            className={`h-8 rounded-md px-3 text-sm font-medium transition-colors ${showAll
+            className={`h-6 rounded-md px-2.5 text-xs font-medium transition-colors ${showAll
               ? "bg-[#F25C05] text-white"
               : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
@@ -243,12 +245,17 @@ export function OverviewPageClient() {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
 
               {/* Biểu đồ */}
-              <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 lg:col-span-7">
+              <div className="flex flex-col justify-between rounded-xl border
+               border-gray-200 bg-white p-5 lg:col-span-8">
 
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="text-xs font-medium text-gray-500">
-                      Thu - chi theo tháng
+                      {showAll
+                        ? "Thu - chi toàn bộ"
+                        : selectedMonth !== undefined && selectedYear !== undefined
+                          ? `Thu - chi theo tuần (T${selectedMonth}/${selectedYear})`
+                          : `Thu - chi theo tháng (${selectedYear})`}
                     </div>
 
                     <div className="mt-1 flex items-center gap-2.5">
@@ -313,12 +320,12 @@ export function OverviewPageClient() {
                           <div className="flex items-end gap-1.5">
                             <div
                               style={{ height: `${expHeight}px` }}
-                              className="w-6 rounded-t-md bg-[#FDE4D2] transition-all sm:w-8"
+                              className="w-5 rounded-t-md bg-[#FDE4D2] transition-all sm:w-6"
                             />
 
                             <div
                               style={{ height: `${revHeight}px` }}
-                              className="w-6 rounded-t-md bg-[#F25C05] transition-all sm:w-8"
+                              className="w-5 rounded-t-md bg-[#F25C05] transition-all sm:w-6"
                             />
                           </div>
 
@@ -338,7 +345,7 @@ export function OverviewPageClient() {
               </div>
 
               {/* Cột phải: Thu theo nguồn & Chi theo loại */}
-              <div className="flex flex-col gap-4 lg:col-span-5">
+              <div className="flex flex-col gap-4 lg:col-span-4">
 
                 {/* Thu theo nguồn */}
                 <div className="rounded-xl border border-gray-200 bg-white p-5">
