@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import { EmployeePageClient } from "@/modules/nhan-vien/components/EmployeePageClient";
 import { queryEmployees } from "@/modules/nhan-vien/services/employees.service";
 
@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function NhanVienPage() {
   const session = await getCurrentSession();
-  if (normalizeRole(session?.user?.role) !== "admin") {
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  if (!hasPermission(session?.user?.role, "nhan-vien:view", userPermissions)) {
     redirect("/");
   }
 

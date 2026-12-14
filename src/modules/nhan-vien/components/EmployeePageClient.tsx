@@ -15,7 +15,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
+import { hasPermission } from "@/lib/permissions";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
 import { StatusTag } from "@/components/common/StatusTag";
@@ -44,6 +46,11 @@ interface EmployeePageClientProps {
 export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   const { message } = App.useApp();
   const { headerSearch } = useHeaderSearch();
+  const { data: session } = useSession();
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const canCreate = hasPermission(session?.user?.role, "nhan-vien:create", userPermissions);
+  const canEdit = hasPermission(session?.user?.role, "nhan-vien:edit", userPermissions);
+  const canDelete = hasPermission(session?.user?.role, "nhan-vien:delete", userPermissions);
 
   const [data, setData] = useState<EmployeesListResponse>(initialData);
   const [positionFilter, setPositionFilter] = useState<string>("all");
@@ -348,7 +355,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
             className={`cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px]
             border border-emerald-200 bg-emerald-50 px-2
             text-emerald-600 transition-colors hover:border-emerald-300
-            hover:bg-emerald-100 ${record.position === "quan_ly" ? "invisible" : ""}`}
+            hover:bg-emerald-100 ${record.position === "admin" ? "invisible" : ""}`}
           >
             <span className="flex flex-col">
               <span className="text-xs font-medium">Lương & Ứng</span>
@@ -357,30 +364,34 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           </button>
 
 
-          <Tooltip title="Chỉnh sửa">
-            <button
-              type="button"
-              aria-label={`Chỉnh sửa ${record.name}`}
-              onClick={() => openEditModal(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
+          {canEdit && (
+            <Tooltip title="Chỉnh sửa">
+              <button
+                type="button"
+                aria-label={`Chỉnh sửa ${record.name}`}
+                onClick={() => openEditModal(record)}
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
+          )}
 
-          <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
-            <button
-              type="button"
-              aria-label={`Xóa ${record.name}`}
-              aria-hidden={record.position === "quan_ly"}
-              tabIndex={record.position === "quan_ly" ? -1 : 0}
-              onClick={() => setDeleteTarget(record)}
-              className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
-                }`}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
+          {canDelete && (
+            <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
+              <button
+                type="button"
+                aria-label={`Xóa ${record.name}`}
+                aria-hidden={record.position === "quan_ly"}
+                tabIndex={record.position === "quan_ly" ? -1 : 0}
+                onClick={() => setDeleteTarget(record)}
+                className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
+                  }`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
+          )}
 
         </div>
       ),
@@ -444,14 +455,16 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
               Xuất file
             </AppButton>
 
-            <AppButton
-              variant="primary"
-              icon={<Plus className="h-4 w-4" />}
-              onClick={openCreateModal}
-              className="!h-[38px] !px-4"
-            >
-              Tạo nhân viên
-            </AppButton>
+            {canCreate && (
+              <AppButton
+                variant="primary"
+                icon={<Plus className="h-4 w-4" />}
+                onClick={openCreateModal}
+                className="!h-[38px] !px-4"
+              >
+                Tạo nhân viên
+              </AppButton>
+            )}
           </div>
         </div>
 

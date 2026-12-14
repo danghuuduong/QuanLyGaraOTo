@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { getCurrentSession } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import { ThuChiPageClient } from "@/modules/thu-chi/components/ThuChiPageClient";
 
 export default async function ThuChiPage() {
   const session = await getCurrentSession();
-  if (normalizeRole(session?.user?.role) !== "admin") {
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  if (!hasPermission(session?.user?.role, "thu-chi:view", userPermissions)) {
     redirect("/");
   }
 

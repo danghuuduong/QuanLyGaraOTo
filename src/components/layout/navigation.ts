@@ -31,6 +31,11 @@ export const NAV_ITEMS: NavMenuItem[] = [
     label: "Nhân viên",
     href: "/nhan-vien",
   },
+  {
+    key: "setting",
+    label: "Cài đặt",
+    href: "/setting",
+  },
 ];
 
 export function getPageTitleByPath(pathname: string): string {

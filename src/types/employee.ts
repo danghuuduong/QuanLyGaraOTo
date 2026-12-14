@@ -12,6 +12,7 @@ export interface EmployeeItem {
   address: string;
   avatar: string;
   username: string;
+  permissions?: string[];
   isActive: boolean;
   dob?: Date;
 }

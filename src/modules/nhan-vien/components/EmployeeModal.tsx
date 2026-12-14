@@ -3,6 +3,7 @@
 import { App, DatePicker, Form, Input, InputNumber, Select } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { Plus, Save, Upload, X } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { FormModal } from "@/components/common/FormModal";
@@ -33,6 +34,10 @@ interface EmployeeFormValues {
 
 const MAX_AVATAR_BYTES = 1024 * 1024;
 
+const labelCls = "text-[13px] font-medium text-gray-800";
+const rowCls = "grid grid-cols-1 gap-x-4 sm:grid-cols-2";
+const itemCls = "!mb-4";
+
 export function EmployeeModal({
   open,
   editingItem = null,
@@ -40,7 +45,9 @@ export function EmployeeModal({
   onSuccess,
 }: EmployeeModalProps) {
   const { message } = App.useApp();
-  const [form] = Form.useForm<EmployeeFormValues>();
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === "admin";
+  const [form] = Form.useForm<EmployeeFormValues & { role?: "moderator" | "staff" }>();
   const [submitting, setSubmitting] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -128,6 +135,7 @@ export function EmployeeModal({
           username: values.username?.trim(),
           password: values.password ?? "",
           dob: values.dob?.toISOString(),
+          role: isAdmin ? (values.role ?? "staff") : "staff",
         }),
       });
 
@@ -142,7 +150,6 @@ export function EmployeeModal({
           (isEdit
             ? "Không thể cập nhật thông tin nhân viên."
             : "Không thể thêm nhân viên.");
-        console.log('errorMsg', errorMsg)
         if (payload.field) {
           form.setFields([{ name: payload.field, errors: [errorMsg] }]);
         }
@@ -192,47 +199,33 @@ export function EmployeeModal({
         requiredMark={false}
         disabled={submitting}
       >
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <div className={rowCls}>
           <Form.Item
             name="name"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Tên nhân viên
-              </span>
-            }
+            label={<span className={labelCls}>Tên nhân viên</span>}
             rules={[
               { required: true, message: "Vui lòng nhập tên nhân viên" },
               { whitespace: true, message: "Tên nhân viên không hợp lệ" },
             ]}
-            className="!mb-4 sm:!mb-0"
+            className={itemCls}
           >
             <Input placeholder="VD: Lê Văn Cường" />
           </Form.Item>
 
           <Form.Item
             name="phone"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Số điện thoại
-              </span>
-            }
-            rules={[
-              { min: 8, message: "Số điện thoại tối thiểu 8 ký tự" },
-            ]}
-            className="!mb-4 sm:!mb-0"
+            label={<span className={labelCls}>Số điện thoại</span>}
+            rules={[{ min: 8, message: "Số điện thoại tối thiểu 8 ký tự" }]}
+            className={itemCls}
           >
             <Input placeholder="VD: 0905123456" />
           </Form.Item>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <div className={rowCls}>
           <Form.Item
             name="position"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Chức vụ
-              </span>
-            }
+            label={<span className={labelCls}>Vai trò</span>}
             rules={[
               {
                 validator: (_rule, val: string | undefined) => {
@@ -244,10 +237,10 @@ export function EmployeeModal({
                 },
               },
             ]}
-            className="!mb-4 sm:!mb-0"
+            className={itemCls}
           >
             <Select
-              placeholder="Chọn chức vụ"
+              placeholder="Chọn vai trò"
               options={EMPLOYEE_POSITIONS.map((item) => ({
                 label: item.label,
                 value: item.value,
@@ -257,11 +250,7 @@ export function EmployeeModal({
 
           <Form.Item
             name="baseSalary"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Lương cơ bản (đ)
-              </span>
-            }
+            label={<span className={labelCls}>Lương cơ bản (đ)</span>}
             rules={[
               { required: true, message: "Vui lòng nhập lương cơ bản" },
               {
@@ -270,7 +259,7 @@ export function EmployeeModal({
                 message: "Lương cơ bản phải lớn hơn hoặc bằng 0",
               },
             ]}
-            className="!mb-4 sm:!mb-0"
+            className={itemCls}
           >
             <InputNumber<number>
               min={0}
@@ -284,27 +273,19 @@ export function EmployeeModal({
           </Form.Item>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <div className={rowCls}>
           <Form.Item
             name="address"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Địa chỉ
-              </span>
-            }
-            className="!mb-4 sm:!mb-0"
+            label={<span className={labelCls}>Địa chỉ</span>}
+            className={itemCls}
           >
             <Input placeholder="Nhập địa chỉ cư trú" maxLength={250} />
           </Form.Item>
 
           <Form.Item
             name="dob"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Ngày sinh
-              </span>
-            }
-            className="!mb-4 sm:!mb-0"
+            label={<span className={labelCls}>Ngày sinh</span>}
+            className={itemCls}
           >
             <DatePicker
               format="DD/MM/YYYY"
@@ -314,14 +295,10 @@ export function EmployeeModal({
           </Form.Item>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <div className={rowCls}>
           <Form.Item
             name="username"
-            label={
-              <span className="text-[13px] font-medium text-gray-800">
-                Tài khoản đăng nhập
-              </span>
-            }
+            label={<span className={labelCls}>Tài khoản đăng nhập</span>}
             rules={[
               {
                 validator: (_rule, val: string | undefined) => {
@@ -340,7 +317,7 @@ export function EmployeeModal({
                 },
               },
             ]}
-            className="!mb-4 sm:!mb-0"
+            className={isAdmin ? itemCls : "!mb-0"}
           >
             <Input placeholder="VD: lecuong hoặc email" autoComplete="off" />
           </Form.Item>
@@ -348,7 +325,7 @@ export function EmployeeModal({
           <Form.Item
             name="password"
             label={
-              <span className="text-[13px] font-medium text-gray-800">
+              <span className={labelCls}>
                 {isEdit ? "Mật khẩu mới (để trống nếu không đổi)" : "Mật khẩu"}
               </span>
             }
@@ -366,7 +343,7 @@ export function EmployeeModal({
                 },
               },
             ]}
-            className="!mb-4 sm:!mb-0"
+            className={isAdmin ? itemCls : "!mb-0"}
           >
             <Input.Password
               placeholder={isEdit ? "••••••••" : "Tối thiểu 6 ký tự"}
@@ -374,6 +351,22 @@ export function EmployeeModal({
             />
           </Form.Item>
         </div>
+
+        {isAdmin && !(isEdit && editingItem?.position === "quan_ly") && (
+          <Form.Item
+            name="role"
+            label={<span className={labelCls}>Quyền hạn</span>}
+            initialValue="staff"
+            className="!mb-0"
+          >
+            <Select
+              options={[
+                { label: "Cấp 2 — Quản lý", value: "moderator" },
+                { label: "Cấp 3 — Nhân viên", value: "staff" },
+              ]}
+            />
+          </Form.Item>
+        )}
       </Form>
     </FormModal>
   );

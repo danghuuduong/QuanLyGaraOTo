@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { hasPermission } from "@/lib/permissions";
 import {
   EMPLOYEE_POSITIONS,
   type EmployeePosition,
@@ -53,11 +54,15 @@ const createEmployeeSchema = employeeBaseSchema.extend({
     .string({ required_error: "Vui lòng nhập mật khẩu" })
     .min(1, "Vui lòng nhập mật khẩu"),
   dob: z.string().refine((val) => !Number.isNaN(Date.parse(val)), "Ngày sinh không hợp lệ").optional(),
+  role: z.enum(["moderator", "staff"]).optional().default("staff"),
+  permissions: z.array(z.string()).optional().default([]),
 });
 
 const updateEmployeeSchema = employeeBaseSchema.extend({
   password: z.string().optional().default(""),
   dob: z.string().refine((val) => !Number.isNaN(Date.parse(val)), "Ngày sinh không hợp lệ").optional(),
+  role: z.enum(["moderator", "staff"]).optional().default("staff"),
+  permissions: z.array(z.string()).optional().default([]),
 });
 
 interface EmployeesQueryInput {
@@ -80,6 +85,7 @@ function serializeEmployee(doc: {
   address?: string;
   avatar?: string;
   username: string;
+  permissions?: string[];
   isActive: boolean;
   dob?: Date;
 }): EmployeeItem {
@@ -92,6 +98,7 @@ function serializeEmployee(doc: {
     address: doc.address ?? "",
     avatar: doc.avatar ?? "",
     username: doc.username,
+    permissions: doc.permissions ?? [],
     isActive: doc.isActive,
     dob: doc.dob,
   };
@@ -305,7 +312,8 @@ async function queryEmployees({
 export async function GET(request: NextRequest) {
   try {
     const session = await getCurrentSession();
-    if (!session?.user || session.user.role !== "admin") {
+    const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+    if (!session?.user || !hasPermission(session.user.role, "nhan-vien:view", userPermissions)) {
       return NextResponse.json(
         { message: "Bạn không có quyền truy cập." },
         { status: 403 }
@@ -343,7 +351,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await getCurrentSession();
-    if (!session?.user || session.user.role !== "admin") {
+    const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+    if (!session?.user || !hasPermission(session.user.role, "nhan-vien:create", userPermissions)) {
       return NextResponse.json(
         { message: "Bạn không có quyền thực hiện thao tác này." },
         { status: 403 }
@@ -380,6 +389,8 @@ export async function POST(request: NextRequest) {
       username,
       password,
       dob,
+      role = "staff",
+      permissions = [],
     } = parsed.data;
 
     await connectDB();
@@ -403,7 +414,8 @@ export async function POST(request: NextRequest) {
       ...(dobDate ? { dob: dobDate } : {}),
       ...(address ? { address } : {}),
       passwordHash,
-      role: position === "quan_ly" ? "admin" : "staff",
+      role: session.user.role === "admin" ? role : "staff",
+      permissions,
       isActive: true,
     });
 
@@ -417,6 +429,7 @@ export async function POST(request: NextRequest) {
       username,
       usernameNormalized,
       userId: user._id,
+      permissions,
       isActive: true,
       ...(dobDate ? { dob: dobDate } : {}),
     });
@@ -431,7 +444,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("POST /api/employees error:", error);
     return NextResponse.json(
-      { message: "Không thể thêm nhân viên." },
+      {
+        message:
+          error instanceof Error ? error.message : "Không thể thêm nhân viên.",
+      },
       { status: 500 }
     );
   }

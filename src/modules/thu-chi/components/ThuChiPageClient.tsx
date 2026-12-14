@@ -3,11 +3,13 @@
 import { App, Card, Popconfirm, Segmented, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ArrowDownLeft, ArrowUpRight, Download, Trash2, Wallet } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { DataTable } from "@/components/common/DataTable";
 import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
 import { formatCurrencyVND } from "@/lib/format";
+import { hasPermission } from "@/lib/permissions";
 
 interface TransactionItem {
   id: string;
@@ -35,6 +37,9 @@ const SOURCE_LABELS: Record<string, string> = {
 
 export function ThuChiPageClient() {
   const { message } = App.useApp();
+  const { data: session } = useSession();
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const canDelete = hasPermission(session?.user?.role, "thu-chi:delete", userPermissions);
 
   const [tab, setTab] = useState<"all" | "thu" | "chi">("all");
   const [items, setItems] = useState<TransactionItem[]>([]);
@@ -173,29 +178,33 @@ export function ThuChiPageClient() {
         <span className="text-[13px] text-gray-600">{val || "—"}</span>
       ),
     },
-    {
-      title: "Thao tác",
-      key: "actions",
-      width: 100,
-      align: "center",
-      render: (_: unknown, record) => (
-        <Popconfirm
-          title="Xoá giao dịch này?"
-          okText="Xoá"
-          okType="danger"
-          cancelText="Huỷ"
-          onConfirm={() => handleDeleteIds([record.id])}
-        >
-          <button
-            type="button"
-            className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
-            title="Xoá"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </Popconfirm>
-      ),
-    },
+    ...(canDelete
+      ? [
+          {
+            title: "Thao tác",
+            key: "actions",
+            width: 100,
+            align: "center" as const,
+            render: (_: unknown, record: TransactionItem) => (
+              <Popconfirm
+                title="Xoá giao dịch này?"
+                okText="Xoá"
+                okType="danger"
+                cancelText="Huỷ"
+                onConfirm={() => handleDeleteIds([record.id])}
+              >
+                <button
+                  type="button"
+                  className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                  title="Xoá"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </Popconfirm>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -258,7 +267,7 @@ export function ThuChiPageClient() {
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            {selectedRowKeys.length > 0 && (
+            {canDelete && selectedRowKeys.length > 0 && (
               <Popconfirm
                 title={`Xoá ${selectedRowKeys.length} giao dịch đã chọn?`}
                 description="Hành động này không thể hoàn tác."
@@ -298,10 +307,14 @@ export function ThuChiPageClient() {
             setPage(nextPage);
             setPageSize(nextPageSize);
           }}
-          rowSelection={{
-            selectedRowKeys,
-            onChange: (keys) => setSelectedRowKeys(keys),
-          }}
+          rowSelection={
+            canDelete
+              ? {
+                  selectedRowKeys,
+                  onChange: (keys) => setSelectedRowKeys(keys),
+                }
+              : undefined
+          }
         />
 
         <ExportPreviewModal<TransactionItem>

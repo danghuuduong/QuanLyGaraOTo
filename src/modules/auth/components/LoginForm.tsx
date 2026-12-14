@@ -21,7 +21,7 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/kho";
+  const callbackUrl = searchParams.get("callbackUrl") || "/";
 
   const handleSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
@@ -46,8 +46,7 @@ export function LoginForm() {
       }
 
       message.success("Đăng nhập thành công");
-      router.replace(callbackUrl);
-      router.refresh();
+      window.location.href = callbackUrl;
     } catch {
       const fallback = "Không thể kết nối máy chủ. Vui lòng thử lại.";
       setErrorMessage(fallback);

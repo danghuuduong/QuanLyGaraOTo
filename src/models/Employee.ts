@@ -16,6 +16,7 @@ export interface IEmployee extends Document {
   username: string;
   usernameNormalized: string;
   userId?: mongoose.Types.ObjectId;
+  permissions?: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -25,7 +26,7 @@ export interface IEmployee extends Document {
 const EmployeeSchema = new Schema<IEmployee>(
   {
     name: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true, unique: true },
+    phone: { type: String, trim: true, default: "" },
     position: {
       type: String,
       enum: EMPLOYEE_POSITIONS.map((p) => p.value),
@@ -45,6 +46,7 @@ const EmployeeSchema = new Schema<IEmployee>(
       trim: true,
     },
     userId: { type: Schema.Types.ObjectId, ref: "User" },
+    permissions: { type: [String], default: [] },
     isActive: { type: Boolean, default: true },
     dob: { type: Date },
   },

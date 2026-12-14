@@ -40,7 +40,10 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const role = session?.user?.role;
-  const visibleItems = NAV_ITEMS.filter((item) => !isNavKeyHidden(role, item.key));
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !isNavKeyHidden(role, item.key, userPermissions)
+  );
 
   return (
     <div className="flex h-full flex-col bg-white">

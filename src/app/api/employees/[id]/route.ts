@@ -457,6 +457,12 @@ export async function PUT(request: Request, context: RouteContext) {
       dob,
     } = parsed.data;
 
+    const permissionsValue = Array.isArray((body as { permissions?: unknown })?.permissions)
+      ? ((body as { permissions: unknown[] }).permissions.filter(
+          (p): p is string => typeof p === "string"
+        ))
+      : existing.permissions ?? [];
+
     // Trường không gửi lên thì giữ giá trị cũ
     const phoneValue = phone ?? existing.phone;
     const positionValue = position ?? existing.position;
@@ -487,6 +493,7 @@ export async function PUT(request: Request, context: RouteContext) {
         dob: dobValue,
         role: positionValue === "quan_ly" ? "admin" : "staff",
         roleLabel: EMPLOYEE_POSITION_LABELS[positionValue],
+        permissions: permissionsValue,
       };
       if (password) {
         userUpdate.passwordHash = await bcrypt.hash(password, 10);
@@ -507,6 +514,7 @@ export async function PUT(request: Request, context: RouteContext) {
           avatar,
           username,
           usernameNormalized,
+          permissions: permissionsValue,
           dob: dobValue,
         },
       },

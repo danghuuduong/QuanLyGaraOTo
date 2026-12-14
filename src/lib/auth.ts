@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
+import { RoleSetting } from "@/models/RoleSetting";
 
 const ONE_DAY_SECONDS = 24 * 60 * 60;
 const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
@@ -53,12 +54,21 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email/SĐT hoặc mật khẩu không chính xác.");
         }
 
+        let permissions = Array.isArray(user.permissions) ? user.permissions : [];
+        if (user.role === "moderator" || user.role === "staff") {
+          const roleSetting = await RoleSetting.findOne({ role: user.role }).lean();
+          if (roleSetting) {
+            permissions = roleSetting.permissions ?? [];
+          }
+        }
+
         return {
           id: user._id.toString(),
           name: user.name,
           email: user.email ?? "",
           role: user.role,
           roleLabel: user.roleLabel || (user.role === "admin" ? "Chủ xưởng" : "Nhân viên"),
+          permissions,
           remember,
         };
       },
@@ -72,6 +82,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role;
         token.roleLabel = user.roleLabel;
+        token.permissions = (user as { permissions?: string[] }).permissions ?? [];
         token.remember = user.remember;
         token.expiresAt = nowSec + ttl;
       }
@@ -91,6 +102,8 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         session.user.role = (token.role as "admin" | "staff") ?? "staff";
         session.user.roleLabel = (token.roleLabel as string) ?? "Nhân viên";
+        (session.user as { permissions?: string[] }).permissions =
+          (token.permissions as string[]) ?? [];
       }
       return session;
     },

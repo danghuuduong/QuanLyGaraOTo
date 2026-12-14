@@ -36,9 +36,10 @@ export function RepairHistoryPageClient({
   const { headerSearch } = useHeaderSearch();
   const { data: session } = useSession();
   const role = session?.user?.role;
-  const canEdit = hasPermission(role, "repair:edit");
-  const canDelete = hasPermission(role, "repair:delete");
-  const canViewRevenue = hasPermission(role, "repair:view_revenue");
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const canEdit = hasPermission(role, "lich-su-sua-chua:edit", userPermissions);
+  const canDelete = hasPermission(role, "lich-su-sua-chua:delete", userPermissions);
+  const canViewRevenue = hasPermission(role, "repair:view_revenue", userPermissions);
 
   const [data, setData] = useState<RepairHistoryListResponse>(initialData);
   const [tab, setTab] = useState<RepairTab>("all");

@@ -4,7 +4,9 @@ import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
+import { hasPermission } from "@/lib/permissions";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { DataTable } from "@/components/common/DataTable";
 import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
@@ -23,6 +25,11 @@ interface CustomerPageClientProps {
 export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
   const { message } = App.useApp();
   const { headerSearch } = useHeaderSearch();
+  const { data: session } = useSession();
+  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const canCreate = hasPermission(session?.user?.role, "khach-hang:create", userPermissions);
+  const canEdit = hasPermission(session?.user?.role, "khach-hang:edit", userPermissions);
+  const canDelete = hasPermission(session?.user?.role, "khach-hang:delete", userPermissions);
 
   const [data, setData] = useState<CustomersListResponse>(initialData);
   const [activeTab, setActiveTab] = useState<"customers" | "companies">("customers");
@@ -280,40 +287,48 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         </span>
       ),
     },
-    {
-      title: "Thao tác",
-      key: "actions",
-      width: 88,
-      align: "center",
-      render: (_value, record) => (
-        <div
-          className="flex items-center justify-center gap-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Tooltip title="Chỉnh sửa">
-            <button
-              type="button"
-              aria-label={`Chỉnh sửa ${record.name}`}
-              onClick={() => openEditModal(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
+    ...(canEdit || canDelete
+      ? [
+          {
+            title: "Thao tác",
+            key: "actions",
+            width: 88,
+            align: "center" as const,
+            render: (_value: unknown, record: CustomerItem) => (
+              <div
+                className="flex items-center justify-center gap-1"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {canEdit && (
+                  <Tooltip title="Chỉnh sửa">
+                    <button
+                      type="button"
+                      aria-label={`Chỉnh sửa ${record.name}`}
+                      onClick={() => openEditModal(record)}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                )}
 
-          <Tooltip title="Xóa">
-            <button
-              type="button"
-              aria-label={`Xóa ${record.name}`}
-              onClick={() => setDeleteTarget(record)}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </Tooltip>
-        </div>
-      ),
-    },
+                {canDelete && (
+                  <Tooltip title="Xóa">
+                    <button
+                      type="button"
+                      aria-label={`Xóa ${record.name}`}
+                      onClick={() => setDeleteTarget(record)}
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </Tooltip>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
   const congty = new Set(
     data.items
@@ -494,21 +509,23 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
               Xuất file
             </AppButton>
 
-            <AppButton
-              variant="primary"
-              icon={<Plus className="h-4 w-4" />}
-              onClick={() => {
-                if (activeTab === "companies") {
-                  setEditingCompany(null);
-                  setCompanyModalOpen(true);
-                } else {
-                  openCreateModal();
-                }
-              }}
-              className="ml-2"
-            >
-              {activeTab === "companies" ? "Thêm công ty" : "Thêm khách hàng"}
-            </AppButton>
+            {canCreate && (
+              <AppButton
+                variant="primary"
+                icon={<Plus className="h-4 w-4" />}
+                onClick={() => {
+                  if (activeTab === "companies") {
+                    setEditingCompany(null);
+                    setCompanyModalOpen(true);
+                  } else {
+                    openCreateModal();
+                  }
+                }}
+                className="ml-2"
+              >
+                {activeTab === "companies" ? "Thêm công ty" : "Thêm khách hàng"}
+              </AppButton>
+            )}
 
           </div>
 
