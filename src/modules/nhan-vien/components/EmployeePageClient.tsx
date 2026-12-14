@@ -286,7 +286,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       ),
     },
     {
-      title: "Tổng tiền đã lấy",
+      title: "Tổng trả",//Tổng tiền mã đã từng thanh toán lương , ứng ...
       dataIndex: "paidAmount",
       key: "paidAmount",
       width: 122,
@@ -310,7 +310,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       ),
     },
     {
-      title: "Đang nợ",
+      title: "Đang nợ Ứng",
       dataIndex: "debtAmount",
       key: "debtAmount",
       width: 140,
