@@ -53,14 +53,6 @@ export function AppHeader({
         void (window.location.href = "/profile");
       },
     },
-    {
-      key: "settings",
-      icon: <Settings className="h-4 w-4 text-[#6B46C1]" />,
-      label: <span className="text-gray-900">Settings</span>,
-      onClick: () => {
-        void (window.location.href = "/setting");
-      },
-    },
     { type: "divider" },
     {
       key: "logout",
