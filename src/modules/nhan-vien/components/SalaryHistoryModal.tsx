@@ -51,7 +51,7 @@ export function SalaryHistoryModal({
   const { message } = App.useApp();
   const [form] = Form.useForm<QuickTxFormValues>();
 
-  const prevMonth = dayjs(defaultMonth, "YYYY-MM").subtract(1, "month");
+  const prevMonth = dayjs(defaultMonth, "YYYY-MM");
   const currentYear = prevMonth.year();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(
@@ -101,7 +101,7 @@ export function SalaryHistoryModal({
 
   useEffect(() => {
     if (open && employee) {
-      const target = dayjs(defaultMonth, "YYYY-MM").subtract(1, "month");
+      const target = dayjs(defaultMonth, "YYYY-MM");
       setSelectedYear(target.year());
       setSelectedMonthKey(target.format("YYYY-MM"));
       setEditingTxId(null);
