@@ -258,23 +258,25 @@ export async function queryEmployees({
   for (const emp of allEmployeesSalary) {
     const empId = emp._id.toString();
     const base = emp.baseSalary ?? 0;
-    const adv = emp.totalAdvanceAmount ?? 0;
-    const paid = (paidMap.get(empId) ?? 0) + adv;
+    const debt = emp.totalAdvanceAmount ?? 0; // nợ ứng còn lại
+    // Tổng đã nhận = lương trả ròng + TỔNG ứng (không phải nợ còn lại)
+    const paid = (paidMap.get(empId) ?? 0) + (advanceMap.get(empId) ?? 0);
     totalBaseSalary += base;
     totalPaidAmount += paid;
-    totalAdvanceAmount += adv;
+    totalAdvanceAmount += debt;
     totalRemainingSalary += base - paid;
   }
 
   const items = docs.map((doc) => {
     const serialized = serializeEmployee(doc);
-    const advanceAmount = doc.totalAdvanceAmount ?? 0;
+    const advanceAmount = advanceMap.get(serialized.id) ?? 0; // tổng đã ứng
     const paidAmount = (paidMap.get(serialized.id) ?? 0) + advanceAmount;
     const remainingSalary = serialized.baseSalary - paidAmount;
     return {
       ...serialized,
       paidAmount,
       advanceAmount,
+      debtAmount: doc.totalAdvanceAmount ?? 0, // nợ ứng còn lại
       remainingSalary,
     };
   });
