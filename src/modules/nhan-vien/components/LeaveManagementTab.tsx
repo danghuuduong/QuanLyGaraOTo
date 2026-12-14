@@ -32,7 +32,7 @@ export function LeaveManagementTab({
   onRefresh,
 }: LeaveManagementTabProps) {
   const { message } = App.useApp();
-  const prevMonth = dayjs(defaultMonth, "YYYY-MM").subtract(1, "month");
+    const prevMonth = dayjs(defaultMonth, "YYYY-MM");
   const initialYear = prevMonth.year();
   const initialMonthKey = prevMonth.format("YYYY-MM");
 
