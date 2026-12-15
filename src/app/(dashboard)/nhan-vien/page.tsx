@@ -13,11 +13,16 @@ export default async function NhanVienPage() {
     redirect("/");
   }
 
+  const vnMonth = new Date(Date.now() + 7 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 7);
+
   const initialData = await queryEmployees({
     page: 1,
     pageSize: 10,
     position: "all",
     search: "",
+    month: vnMonth,
   });
 
   return <EmployeePageClient initialData={initialData} />;

@@ -510,7 +510,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     },
     ...dayColumns,
     {
-      title: "Nợ",
+      title: "Nợ Ứng",
       key: "debt",
       width: 50,
       fixed: "right",
