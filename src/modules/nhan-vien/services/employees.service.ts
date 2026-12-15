@@ -5,6 +5,7 @@ import {
   type EmployeePosition,
 } from "@/lib/employee-positions";
 import { Employee } from "@/models/Employee";
+import { EmployeeLeave } from "@/models/EmployeeLeave";
 import { SalaryTransaction } from "@/models/SalaryTransaction";
 import { User } from "@/models/User";
 import type { EmployeeItem, EmployeesListResponse } from "@/types/employee";
@@ -267,6 +268,38 @@ export async function queryEmployees({
     totalRemainingSalary += base - paid;
   }
 
+  const pageIds = docs.map((doc) => doc._id);
+  const [pageLeaves, pagePaidTxs] =
+    pageIds.length > 0
+      ? await Promise.all([
+          EmployeeLeave.find({
+            employeeId: { $in: pageIds },
+            month: targetMonth,
+          })
+            .select("employeeId date")
+            .lean(),
+          SalaryTransaction.find({
+            employeeId: { $in: pageIds },
+            type: "payment",
+            month: targetMonth,
+          })
+            .select("employeeId")
+            .lean(),
+        ])
+      : [[], []];
+
+  const leaveMap = new Map<string, string[]>();
+  for (const lv of pageLeaves) {
+    const empId = String(lv.employeeId);
+    const list = leaveMap.get(empId) ?? [];
+    list.push(lv.date);
+    leaveMap.set(empId, list);
+  }
+
+  const paidMonthSet = new Set<string>(
+    pagePaidTxs.map((tx) => String(tx.employeeId))
+  );
+
   const items = docs.map((doc) => {
     const serialized = serializeEmployee(doc);
     const advanceAmount = advanceMap.get(serialized.id) ?? 0; // tổng đã ứng
@@ -278,6 +311,8 @@ export async function queryEmployees({
       advanceAmount,
       debtAmount: doc.totalAdvanceAmount ?? 0, // nợ ứng còn lại
       remainingSalary,
+      leaveDates: leaveMap.get(serialized.id) ?? [],
+      monthPaid: paidMonthSet.has(serialized.id),
     };
   });
 
