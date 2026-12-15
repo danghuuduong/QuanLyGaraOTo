@@ -65,8 +65,17 @@ body {
   /* Khoảng cách bên trong */
 }
 
-.ant-table-cell {
-  padding-left: 20px !important;
+.ant-table-wrapper .ant-table-cell:not(.leave-col) {
+  padding-left: 6px;
+}
+
+.ant-table-wrapper .ant-table-cell.leave-col {
+  padding: 0 !important;
+  text-align: center !important;
+}
+
+.no-padding-left {
+  padding-left: 0 !important;
 }
 
 /* =========================================

@@ -33,7 +33,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     <HeaderSearchContext.Provider value={{ headerSearch, setHeaderSearch }}>
       <div className="flex min-h-screen ">
         <aside
-          className={`relative hidden shrink-0 border-r border-[#EAECEF] bg-white shadow-[4px_0_12px_rgba(0,0,0,0.06)] transition-[width] duration-200 lg:block ${sidebarCollapsed ? "w-[72px]" : "w-[220px]"
+          className={`relative hidden shrink-0 border-r border-[#EAECEF] bg-white shadow-[4px_0_12px_rgba(0,0,0,0.06)] transition-[width] 
+            duration-200 lg:block ${sidebarCollapsed ? "w-[65px]" : "w-[200px]"
             }`}
         >
           <div className="sticky top-0 h-screen">

@@ -1,20 +1,19 @@
+
 "use client";
 
-import { App, Card, DatePicker, Input, Select, Tooltip } from "antd";
+import { App, Card, Input, Select, Tag, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import {
-  DollarSign,
   Download,
   HandCoins,
-  History,
+  LoaderCircle,
   Pencil,
   Plus,
   Search,
   Trash2,
-  Wallet,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
 import { hasPermission } from "@/lib/permissions";
@@ -27,36 +26,59 @@ import {
   EMPLOYEE_POSITION_LABELS,
   type EmployeePosition,
 } from "@/lib/employee-positions";
-import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
-import type {
-  EmployeeItem,
-  EmployeesListResponse,
-  SalaryTransactionType,
-} from "@/types/employee";
+import { formatCurrencyVND } from "@/lib/format";
+import type { EmployeeItem, EmployeesListResponse } from "@/types/employee";
 import { EmployeeModal } from "./EmployeeModal";
 import { EmployeeStatsCards } from "./EmployeeStatsCards";
-import { SalaryHistoryModal } from "./SalaryHistoryModal";
-import { SalaryTransactionModal } from "./SalaryTransactionModal";
-import { CalendarOutlined } from "@ant-design/icons";
+import { SalaryPayModal, type SalarySummary } from "./SalaryPayModal";
+import { AdvanceModal } from "./AdvanceModal";
 
 interface EmployeePageClientProps {
   initialData: EmployeesListResponse;
 }
 
+/**
+ * API GET /api/employees cần trả thêm cho mỗi nhân viên (theo tháng đang chọn):
+ * - leaveDates: string[]  -> các ngày nghỉ, dạng "YYYY-MM-DD"
+ * - monthPaid: boolean    -> tháng này đã thanh toán lương chưa
+ */
+type EmployeeRow = EmployeeItem & {
+  leaveDates?: string[];
+  monthPaid?: boolean;
+};
+
+const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
 export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   const { message } = App.useApp();
   const { headerSearch } = useHeaderSearch();
   const { data: session } = useSession();
-  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
-  const canCreate = hasPermission(session?.user?.role, "nhan-vien:create", userPermissions);
-  const canEdit = hasPermission(session?.user?.role, "nhan-vien:edit", userPermissions);
-  const canDelete = hasPermission(session?.user?.role, "nhan-vien:delete", userPermissions);
+
+  const userPermissions = (
+    session?.user as { permissions?: string[] } | undefined
+  )?.permissions;
+
+  const canCreate = hasPermission(
+    session?.user?.role,
+    "nhan-vien:create",
+    userPermissions
+  );
+  const canEdit = hasPermission(
+    session?.user?.role,
+    "nhan-vien:edit",
+    userPermissions
+  );
+  const canDelete = hasPermission(
+    session?.user?.role,
+    "nhan-vien:delete",
+    userPermissions
+  );
 
   const [data, setData] = useState<EmployeesListResponse>(initialData);
   const [positionFilter, setPositionFilter] = useState<string>("all");
-  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
-    dayjs().format("YYYY-MM")
-  );
+  const [year, setYear] = useState<number>(() => dayjs().year());
+  const [month, setMonth] = useState<number>(() => dayjs().month() + 1);
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
   const [pageSize, setPageSize] = useState(initialData.pageSize);
@@ -68,20 +90,42 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   const [deleteTarget, setDeleteTarget] = useState<EmployeeItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const [salaryTxModal, setSalaryTxModal] = useState<{
-    open: boolean;
-    type: SalaryTransactionType;
-    employee: EmployeeItem | null;
-  }>({ open: false, type: "payment", employee: null });
+  const [payTarget, setPayTarget] = useState<EmployeeRow | null>(null);
+  const [advanceTarget, setAdvanceTarget] = useState<EmployeeRow | null>(null);
 
-  const [salaryHistoryModal, setSalaryHistoryModal] = useState<{
-    open: boolean;
-    employee: EmployeeItem | null;
-  }>({ open: false, employee: null });
+  const [savingCell, setSavingCell] = useState<string | null>(null);
+
+  // Khóa đồng bộ để tránh click liên tục trước khi React cập nhật state.
+  const savingCellRef = useRef(false);
 
   const isFirstRender = useRef(true);
 
+  const selectedMonth = `${year}-${pad(month)}`;
+
+  const daysInMonth = useMemo(
+    () => dayjs(`${selectedMonth}-01`).daysInMonth(),
+    [selectedMonth]
+  );
+
   const effectiveSearch = (localSearch || headerSearch).trim();
+
+  const monthOptions = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        label: `Tháng ${i + 1}`,
+        value: i + 1,
+      })),
+    []
+  );
+
+  const yearOptions = useMemo(() => {
+    const now = dayjs().year();
+
+    return Array.from({ length: 5 }, (_, i) => now - 2 + i).map((y) => ({
+      label: `Năm ${y}`,
+      value: y,
+    }));
+  }, []);
 
   const fetchEmployees = useCallback(
     async (params: {
@@ -89,28 +133,36 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       nextPageSize: number;
       nextPosition: string;
       nextSearch: string;
-      nextMonth?: string;
+      nextMonth: string;
     }) => {
       setLoading(true);
+
       try {
         const searchParams = new URLSearchParams({
           page: String(params.nextPage),
           pageSize: String(params.nextPageSize),
           position: params.nextPosition,
           search: params.nextSearch,
-          month: params.nextMonth ?? selectedMonth,
+          month: params.nextMonth,
         });
+
         const response = await fetch(
           `/api/employees?${searchParams.toString()}`,
-          { cache: "no-store" }
+          {
+            cache: "no-store",
+          }
         );
+
         const text = await response.text();
+
         const payload = (text ? JSON.parse(text) : {}) as EmployeesListResponse & {
           message?: string;
         };
 
         if (!response.ok) {
-          message.error(payload.message || "Không thể tải danh sách nhân viên.");
+          message.error(
+            payload.message || "Không thể tải danh sách nhân viên."
+          );
           return;
         }
 
@@ -122,7 +174,26 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
         setLoading(false);
       }
     },
-    [message, selectedMonth]
+    [message]
+  );
+
+  const reload = useCallback(
+    (overridePage?: number) =>
+      fetchEmployees({
+        nextPage: overridePage ?? page,
+        nextPageSize: pageSize,
+        nextPosition: positionFilter,
+        nextSearch: effectiveSearch,
+        nextMonth: selectedMonth,
+      }),
+    [
+      fetchEmployees,
+      page,
+      pageSize,
+      positionFilter,
+      effectiveSearch,
+      selectedMonth,
+    ]
   );
 
   useEffect(() => {
@@ -132,17 +203,11 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     }
 
     const timer = setTimeout(() => {
-      void fetchEmployees({
-        nextPage: page,
-        nextPageSize: pageSize,
-        nextPosition: positionFilter,
-        nextSearch: effectiveSearch,
-        nextMonth: selectedMonth,
-      });
+      void reload();
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [page, pageSize, positionFilter, effectiveSearch, selectedMonth, fetchEmployees]);
+  }, [reload]);
 
   const handleSearchInput = (value: string) => {
     setLocalSearch(value);
@@ -169,22 +234,20 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       setPage(1);
       return;
     }
-    void fetchEmployees({
-      nextPage: page,
-      nextPageSize: pageSize,
-      nextPosition: positionFilter,
-      nextSearch: effectiveSearch,
-    });
+
+    void reload();
   };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+
     setDeleting(true);
 
     try {
       const response = await fetch(`/api/employees/${deleteTarget.id}`, {
         method: "DELETE",
       });
+
       const payload = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
@@ -197,17 +260,11 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       message.success(payload.message || "Đã xóa nhân viên.");
       setDeleteTarget(null);
 
-      const nextPage = data.items.length === 1 && page > 1 ? page - 1 : page;
-      if (nextPage !== page) {
-        setPage(nextPage);
-      } else {
-        void fetchEmployees({
-          nextPage,
-          nextPageSize: pageSize,
-          nextPosition: positionFilter,
-          nextSearch: effectiveSearch,
-        });
-      }
+      const nextPage =
+        data.items.length === 1 && page > 1 ? page - 1 : page;
+
+      if (nextPage !== page) setPage(nextPage);
+      else void reload(nextPage);
     } catch {
       message.error("Lỗi kết nối máy chủ khi xóa nhân viên.");
     } finally {
@@ -215,186 +272,352 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     }
   };
 
-  const columns: ColumnsType<EmployeeItem> = [
+  // ---- Tính lương ----
+
+  const calcSummary = useCallback(
+    (record: EmployeeRow): SalarySummary => {
+      const base = record.baseSalary ?? 0;
+      const leaveCount = record.leaveDates?.length ?? 0;
+
+      const dailyRate =
+        base > 0 && daysInMonth > 0
+          ? Math.round(base / daysInMonth)
+          : 0;
+
+      const leaveDeduct = Math.min(base, leaveCount * dailyRate);
+      const debt = record.debtAmount ?? 0;
+      const debtDeduct = Math.min(
+        debt,
+        Math.max(0, base - leaveDeduct)
+      );
+
+      const remaining = Math.max(
+        0,
+        base - leaveDeduct - debtDeduct
+      );
+
+      return {
+        base,
+        leaveCount,
+        leaveDeduct,
+        debt,
+        debtDeduct,
+        remaining,
+      };
+    },
+    [daysInMonth]
+  );
+
+  // ---- Chấm nghỉ: click ô ngày để bật/tắt ----
+
+  const handleToggleLeave = async (
+    record: EmployeeRow,
+    dateStr: string
+  ) => {
+    // Chặn click liên tục khi API đang xử lý.
+    if (savingCellRef.current || record.monthPaid) return;
+
+    savingCellRef.current = true;
+
+    const isLeave = record.leaveDates?.includes(dateStr) ?? false;
+    const cellKey = `${record.id}|${dateStr}`;
+
+    setSavingCell(cellKey);
+
+    try {
+      const response = await fetch(`/api/employees/${record.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: isLeave ? "delete_leave" : "toggle_leave",
+          date: dateStr,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        message?: string;
+      };
+
+      if (!response.ok) {
+        message.error(payload.message || "Không thể lưu ngày nghỉ.");
+        return;
+      }
+
+      setData((prev) => ({
+        ...prev,
+        items: (prev.items as EmployeeRow[]).map((it) =>
+          it.id === record.id
+            ? {
+              ...it,
+              leaveDates: isLeave
+                ? (it.leaveDates ?? []).filter((d) => d !== dateStr)
+                : [...(it.leaveDates ?? []), dateStr],
+            }
+            : it
+        ),
+      }));
+    } catch {
+      message.error("Lỗi kết nối máy chủ.");
+    } finally {
+      savingCellRef.current = false;
+      setSavingCell(null);
+    }
+  };
+
+  // ---- Cột ----
+
+  const dayColumns: ColumnsType<EmployeeRow> = Array.from(
+    { length: daysInMonth },
+    (_, idx) => {
+      const day = idx + 1;
+      const dateStr = `${selectedMonth}-${pad(day)}`;
+      const weekday = dayjs(dateStr).day();
+      const isWeekend = weekday === 0;
+
+      return {
+        title: (
+          <div className="flex w-full flex-col items-center justify-center text-center leading-tight">
+            <span className="text-[11px] font-semibold">{day}</span>
+            <span
+              className={`text-[9px] font-normal ${isWeekend ? "text-red-500" : "text-gray-400"
+                }`}
+            >
+              {WEEKDAYS[weekday]}
+            </span>
+          </div>
+        ),
+
+        key: `d${day}`,
+        width: 26,
+        align: "center",
+
+        onCell: (record: EmployeeRow) => {
+          const locked = !canEdit || Boolean(record.monthPaid);
+
+          return {
+            className: `no-padding ${record.position !== "admin" && !locked
+              ? "cursor-pointer"
+              : "cursor-not-allowed"
+              }`,
+            style: {
+              padding: 0,
+              textAlign: "center" as const,
+            },
+            onClick: () => {
+              if (record.position === "admin" || locked) return;
+              void handleToggleLeave(record, dateStr);
+            },
+          };
+        },
+
+        onHeaderCell: () => ({
+          className: "no-padding",
+          style: { padding: 0 },
+        }),
+
+        render: (_: unknown, record: EmployeeRow) => {
+          if (record.position === "admin") return null;
+
+          const isLeave = record.leaveDates?.includes(dateStr) ?? false;
+          const isSaving = savingCell === `${record.id}|${dateStr}`;
+          const locked = !canEdit || Boolean(record.monthPaid);
+
+          return (
+            <div className="flex h-full min-h-7 w-full items-center justify-center">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold leading-none ${isLeave
+                  ? "text-red-500 text-[17px]"
+                  : "text-transparent"
+                  } ${locked ? "cursor-not-allowed" : ""}`}
+                title={
+                  locked
+                    ? record.monthPaid
+                      ? "Tháng đã thanh toán, không sửa được"
+                      : ""
+                    : isLeave
+                      ? "Click để huỷ ngày nghỉ"
+                      : "Click để chấm nghỉ"
+                }
+              >
+                {isSaving ? (
+                  <LoaderCircle
+                    size={14}
+                    className="animate-spin text-blue-500"
+                  />
+                ) : isLeave ? (
+                  "X"
+                ) : (
+                  ""
+                )}
+              </span>
+            </div>
+          );
+        },
+      } as ColumnsType<EmployeeRow>[number];
+    }
+  );
+
+  const columns: ColumnsType<EmployeeRow> = [
     {
-      title: "Họ và tên",
+      title: "Nhân viên",
       dataIndex: "name",
       key: "name",
-      width: 210,
+      width: 70,
+      fixed: "left",
       render: (name: string, record) => {
-        const initial = name.trim().charAt(0).toUpperCase() || "N";
         return (
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
-              {record.avatar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={record.avatar}
-                  alt={name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>{initial}</span>
-              )}
+            <div className="min-w-0">
+              <div className="truncate font-semibold text-gray-900">
+                {name}
+              </div>
+              <StatusTag
+                tone={record.position === "quan_ly" ? "warning" : "info"}
+              >
+                {EMPLOYEE_POSITION_LABELS[
+                  record.position as EmployeePosition
+                ] ?? record.position}
+              </StatusTag>
             </div>
-            <span className="truncate font-semibold text-gray-900">{name}</span>
           </div>
         );
       },
     },
     {
-      title: "Số điện thoại",
-      dataIndex: "phone",
-      key: "phone",
-      width: 135,
-      render: (phone: string) => (
-        <span className="text-gray-700 tabular-nums">{phone}</span>
-      ),
-    },
-    {
-      title: "Chức vụ",
-      dataIndex: "position",
-      key: "position",
-      width: 122,
-      render: (pos: EmployeePosition) => (
-        <StatusTag tone={pos === "quan_ly" ? "warning" : "info"}>
-          {EMPLOYEE_POSITION_LABELS[pos] ?? pos}
-        </StatusTag>
-      ),
-    },
-    // {
-    //   title: "Ngày vào làm",
-    //   dataIndex: "joinedAt",
-    //   key: "joinedAt",
-    //   width: 130,
-    //   render: (val: string) => (
-    //     <span className="text-gray-700 tabular-nums">
-    //       {formatDateDDMMYYYY(val)}
-    //     </span>
-    //   ),
-    // },
-    {
       title: "Lương",
       dataIndex: "baseSalary",
       key: "baseSalary",
-      width: 80,
-      align: "right",
+      width: 35,
+      fixed: "left",
+      align: "center",
+      onHeaderCell: () => ({
+        style: {
+          borderRight: "1px solid #E5E7EB",
+          boxShadow: "4px 0 8px -2px rgba(15, 23, 42, 0.08)",
+        },
+      }),
+      onCell: () => ({
+        style: {
+          borderRight: "1px solid #E5E7EB",
+          boxShadow: "4px 0 8px -2px rgba(15, 23, 42, 0.08)",
+        },
+      }),
       render: (salary: number) => (
-        <span className="font-medium text-gray-900 tabular-nums">
+        <span className="no-padding-left font-medium text-[12px] text-gray-900 tabular-nums">
           {formatCurrencyVND(salary)}
         </span>
       ),
     },
+    ...dayColumns,
     {
-      title: "Tổng trả",//Tổng tiền mã đã từng thanh toán lương , ứng ...
-      dataIndex: "paidAmount",
-      key: "paidAmount",
-      width: 122,
+      title: "Nợ",
+      key: "debt",
+      width: 50,
+      fixed: "right",
+      onHeaderCell: () => ({
+        style: {
+          borderLeft: "1px solid #E5E7EB",
+          boxShadow: "-4px 0 8px -2px rgba(15, 23, 42, 0.08)",
+        },
+      }),
+      onCell: () => ({
+        style: {
+          borderLeft: "1px solid #E5E7EB",
+          boxShadow: "-4px 0 8px -2px rgba(15, 23, 42, 0.08)",
+        },
+      }),
       align: "right",
-      render: (paid?: number) => (
-        <span className="font-medium text-emerald-700 tabular-nums">
-          {formatCurrencyVND(paid ?? 0)}
+      render: (_: unknown, record: EmployeeRow) => (
+        <span className="text-red-600 tabular-nums text-sm">
+          {formatCurrencyVND(record.debtAmount ?? 0)}
         </span>
       ),
     },
     {
-      title: "Tổng ứng",
-      dataIndex: "advanceAmount",
-      key: "advanceAmount",
-      width: 140,
+      title: "Còn",
+      key: "remaining",
+      width: 50,
+      fixed: "right",
       align: "right",
-      render: (adv?: number) => (
-        <span className="font-medium text-amber-700 tabular-nums">
-          {formatCurrencyVND(adv ?? 0)}
-        </span>
-      ),
-    },
-    {
-      title: "Đang nợ Ứng",
-      dataIndex: "debtAmount",
-      key: "debtAmount",
-      width: 140,
-      align: "right",
-      render: (debt?: number) => (
-        <span className="font-medium text-red-600 tabular-nums">
-          {formatCurrencyVND(debt ?? 0)}
-        </span>
-      ),
-    },
-    {
-      title: "Địa chỉ",
-      dataIndex: "address",
-      key: "address",
-      width: 155,
-      render: (address: string) => (
-        <span
-          className="text-gray-600"
-          title={address || "Chưa có"}
-        >
-          {address && address.length > 14
-            ? address.slice(0, 14) + "..."
-            : address || "Chưa có"}
-        </span>
-      ),
+      render: (_: unknown, record: EmployeeRow) => {
+        if (record.position === "admin") return null;
+
+        return (
+          <span className="text-blue-700 tabular-nums text-[12px]">
+            {formatCurrencyVND(calcSummary(record).remaining)}
+          </span>
+        );
+      },
     },
     {
       title: "Thao tác",
       key: "actions",
-      width: 233,
+      width: 190,
       align: "center",
-      render: (_value, record) => (
-        <div
-          className="flex items-center justify-center gap-1"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() =>
-              setSalaryHistoryModal({ open: true, employee: record })
-            }
-            className={`cursor-pointer inline-flex h-9 items-center gap-1 rounded-[6px]
-            border border-emerald-200 bg-emerald-50 px-2
-            text-emerald-600 transition-colors hover:border-emerald-300
-            hover:bg-emerald-100 ${record.position === "admin" ? "invisible" : ""}`}
-          >
-            <span className="flex flex-col">
-              <span className="text-xs font-medium">Lương & Ứng</span>
-              <span className="text-xs font-medium">Nghỉ Phép</span>
-            </span>
-          </button>
+      render: (_value, record) => {
+        const isAdminRow = record.position === "admin";
 
-
-          {canEdit && (
-            <Tooltip title="Chỉnh sửa">
+        return (
+          <div className="flex items-center justify-center gap-0.5">
+            {canEdit && !isAdminRow && (
               <button
                 type="button"
-                aria-label={`Chỉnh sửa ${record.name}`}
-                onClick={() => openEditModal(record)}
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                onClick={() => setAdvanceTarget(record)}
+                className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-[6px] border border-amber-200 bg-amber-50 px-1 text-xs font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-100"
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <HandCoins className="h-3.5 w-3.5" />
+                Ứng
               </button>
-            </Tooltip>
-          )}
+            )}
 
-          {canDelete && (
-            <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
-              <button
-                type="button"
-                aria-label={`Xóa ${record.name}`}
-                aria-hidden={record.position === "quan_ly"}
-                tabIndex={record.position === "quan_ly" ? -1 : 0}
-                onClick={() => setDeleteTarget(record)}
-                className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
-                  }`}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </Tooltip>
-          )}
+            {!isAdminRow &&
+              (record.monthPaid ? (
+                <Tag color="green" className="!m-0 !h-8 !leading-[30px]">
+                  Đã Xong
+                </Tag>
+              ) : (
+                canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setPayTarget(record)}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-emerald-200 bg-green-500 px-1 text-xs font-medium text-white transition-colors hover:border-emerald-300 hover:bg-emerald-100"
+                  >
+                    Trả Lương
+                  </button>
+                )
+              ))}
 
-        </div>
-      ),
+            {canEdit && (
+              <Tooltip title="Chỉnh sửa">
+                <button
+                  type="button"
+                  aria-label={`Chỉnh sửa ${record.name}`}
+                  onClick={() => openEditModal(record)}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </Tooltip>
+            )}
+
+            {canDelete && (
+              <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
+                <button
+                  type="button"
+                  aria-label={`Xóa ${record.name}`}
+                  aria-hidden={record.position === "quan_ly"}
+                  tabIndex={record.position === "quan_ly" ? -1 : 0}
+                  onClick={() => setDeleteTarget(record)}
+                  className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
+                    }`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -416,28 +639,33 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
               />
             </div>
 
-            <DatePicker
-              picker="month"
-              format="MM/YYYY"
-              allowClear={false}
-              value={dayjs(selectedMonth, "YYYY-MM")}
+            <Select
+              value={month}
               onChange={(val) => {
-                if (val) {
-                  setSelectedMonth(val.format("YYYY-MM"));
-                  setPage(1);
-                }
+                setMonth(val);
+                setPage(1);
               }}
-              className="w-full sm:!w-40"
-              placeholder="Chọn tháng"
+              options={monthOptions}
+              className="w-full sm:!w-32"
             />
 
             <Select
+              value={year}
+              onChange={(val) => {
+                setYear(val);
+                setPage(1);
+              }}
+              options={yearOptions}
+              className="w-full sm:!w-32"
+            />
+
+            {/* <Select
               value={positionFilter}
               onChange={(val) => {
                 setPositionFilter(val ?? "all");
                 setPage(1);
               }}
-              className="w-full sm:!w-52"
+              className="w-full sm:!w-48"
               options={[
                 { label: "Tất cả chức vụ", value: "all" },
                 ...EMPLOYEE_POSITIONS.map((item) => ({
@@ -445,12 +673,13 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                   value: item.value,
                 })),
               ]}
-            />
+            /> */}
           </div>
-          <div className="flex align-center gap-2">
+
+          <div className="flex items-center gap-2">
             <AppButton
               icon={<Download className="h-4 w-4" />}
-              className=" !bg-green-500 !text-white"
+              className="!bg-green-500 !text-white"
             >
               Xuất file
             </AppButton>
@@ -468,19 +697,18 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           </div>
         </div>
 
-        <DataTable<EmployeeItem>
+        {/* LƯU Ý: DataTable cần forward prop `scroll` xuống antd Table */}
+        <DataTable<EmployeeRow>
+          bordered
           rowKey="id"
           columns={columns}
-          dataSource={data.items}
+          dataSource={data.items as EmployeeRow[]}
           loading={loading}
           page={data.page}
           pageSize={data.pageSize}
           total={data.total}
           onPageChange={handlePageChange}
-          onRow={(record) => ({
-            onClick: () => openEditModal(record),
-            className: "cursor-pointer",
-          })}
+          scroll={{ x: "max-content" }}
         />
 
         <EmployeeModal
@@ -490,25 +718,20 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           onSuccess={handleModalSuccess}
         />
 
-        <SalaryTransactionModal
-          open={salaryTxModal.open}
-          type={salaryTxModal.type}
-          employee={salaryTxModal.employee}
-          defaultMonth={selectedMonth}
-          onClose={() =>
-            setSalaryTxModal((prev) => ({ ...prev, open: false }))
-          }
-          onSuccess={handleModalSuccess}
+        <SalaryPayModal
+          open={Boolean(payTarget)}
+          employee={payTarget}
+          month={selectedMonth}
+          summary={payTarget ? calcSummary(payTarget) : null}
+          onClose={() => setPayTarget(null)}
+          onSuccess={() => void reload()}
         />
 
-        <SalaryHistoryModal
-          open={salaryHistoryModal.open}
-          employee={salaryHistoryModal.employee}
-          defaultMonth={selectedMonth}
-          onClose={() =>
-            setSalaryHistoryModal((prev) => ({ ...prev, open: false }))
-          }
-          onSuccess={handleModalSuccess}
+        <AdvanceModal
+          open={Boolean(advanceTarget)}
+          employee={advanceTarget}
+          onClose={() => setAdvanceTarget(null)}
+          onSuccess={() => void reload()}
         />
 
         <ConfirmModal

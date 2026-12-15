@@ -25,7 +25,8 @@ export function StatusTag({
 }: StatusTagProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-md px-2.5 py-0 text-[10px]
+         font-medium whitespace-nowrap ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

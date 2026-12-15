@@ -127,14 +127,27 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (body.action === "toggle_leave") {
       const date = typeof body.date === "string" ? body.date.trim() : "";
-      const type = body.type === "paid" || body.type === "unpaid" ? body.type : null;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !type) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return NextResponse.json(
-          { message: "Ngày hoặc loại nghỉ phép không hợp lệ." },
+          { message: "Ngày nghỉ không hợp lệ." },
           { status: 400 }
         );
       }
       const [yearStr, monthStr] = date.split("-");
+      const month = `${yearStr}-${monthStr}`;
+
+      const paidTx = await SalaryTransaction.findOne({
+        employeeId: id,
+        type: "payment",
+        month,
+      }).lean();
+      if (paidTx) {
+        return NextResponse.json(
+          { message: "Tháng này đã thanh toán lương, không thể sửa ngày nghỉ." },
+          { status: 400 }
+        );
+      }
+
       const leave = await EmployeeLeave.findOneAndUpdate(
         { employeeId: id, date },
         {
@@ -142,8 +155,8 @@ export async function POST(request: Request, context: RouteContext) {
             employeeId: id,
             date,
             year: Number(yearStr),
-            month: `${yearStr}-${monthStr}`,
-            type,
+            month,
+            type: "unpaid",
             createdBy: session.user.id,
           },
         },
@@ -173,6 +186,21 @@ export async function POST(request: Request, context: RouteContext) {
           { status: 400 }
         );
       }
+      const [yearStr, monthStr] = date.split("-");
+      const month = `${yearStr}-${monthStr}`;
+
+      const paidTx = await SalaryTransaction.findOne({
+        employeeId: id,
+        type: "payment",
+        month,
+      }).lean();
+      if (paidTx) {
+        return NextResponse.json(
+          { message: "Tháng này đã thanh toán lương, không thể sửa ngày nghỉ." },
+          { status: 400 }
+        );
+      }
+
       await EmployeeLeave.findOneAndDelete({ employeeId: id, date });
       return NextResponse.json({ message: "Đã xoá ngày nghỉ phép." });
     }

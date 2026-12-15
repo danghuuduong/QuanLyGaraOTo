@@ -15,6 +15,9 @@ export interface EmployeeItem {
   permissions?: string[];
   isActive: boolean;
   dob?: Date;
+  debtAmount?: number;
+  leaveDates?: string[];
+  monthPaid?: boolean;
 }
 
 export type SalaryTransactionType = "payment" | "advance";
