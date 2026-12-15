@@ -487,7 +487,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       title: "Lương",
       dataIndex: "baseSalary",
       key: "baseSalary",
-      width: 35,
+      width: 30,
       fixed: "left",
       align: "center",
       onHeaderCell: () => ({
@@ -510,7 +510,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     },
     ...dayColumns,
     {
-      title: "Nợ Ứng",
+      title: "Ứng",
       key: "debt",
       width: 50,
       fixed: "right",
@@ -528,7 +528,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       }),
       align: "right",
       render: (_: unknown, record: EmployeeRow) => (
-        <span className="text-red-600 tabular-nums text-sm">
+        <span className="text-red-600 tabular-nums text-sm text-[12px]">
           {formatCurrencyVND(record.debtAmount ?? 0)}
         </span>
       ),
@@ -559,16 +559,6 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
 
         return (
           <div className="flex items-center justify-center gap-0.5">
-            {canEdit && !isAdminRow && (
-              <button
-                type="button"
-                onClick={() => setAdvanceTarget(record)}
-                className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-[6px] border border-amber-200 bg-amber-50 px-1 text-xs font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-100"
-              >
-                <HandCoins className="h-3.5 w-3.5" />
-                Ứng
-              </button>
-            )}
 
             {!isAdminRow &&
               (record.monthPaid ? (
@@ -586,6 +576,19 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                   </button>
                 )
               ))}
+
+            {canEdit && !isAdminRow && (
+              <button
+                type="button"
+                onClick={() => setAdvanceTarget(record)}
+                className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-[6px] border border-amber-200 bg-amber-50 px-1 text-xs font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-100"
+              >
+                <HandCoins className="h-3.5 w-3.5" />
+                Ứng
+              </button>
+            )}
+
+
 
             {canEdit && (
               <Tooltip title="Chỉnh sửa">
@@ -626,7 +629,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
       <div className="space-y-4">
         <EmployeeStatsCards stats={data.stats} />
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="w-full sm:w-64">
               <Input

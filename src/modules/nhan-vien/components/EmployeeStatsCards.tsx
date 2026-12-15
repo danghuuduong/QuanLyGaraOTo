@@ -12,22 +12,22 @@ export function EmployeeStatsCards({ stats }: EmployeeStatsCardsProps) {
   const cards = [
     {
       key: "totalBaseSalary",
-      label: "Tổng lương nhân viên",
+      label: "Lương nhân viên",
       value: formatCurrencyVND(stats.totalBaseSalary ?? 0),
       icon: <Banknote className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
     },
     {
       key: "totalPaidAmount",
-      label: "Tổng đã thanh toán",
+      label: "Tổng đã thanh toán - từ trước đến nay",
       value: formatCurrencyVND(stats.totalPaidAmount ?? 0),
 
       icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={1.8} />,
     },
     {
       key: "totalAdvanceAmount",
-      label: "Tổng đã ứng lương",
+      label: "Ứng - của nhân viên",
       value: formatCurrencyVND(stats.totalAdvanceAmount ?? 0),
-      icon: <HandCoins className="h-5 w-5 text-amber-600" strokeWidth={1.8} />,
+      icon: <HandCoins className="h-5 w-5 text-red-600" strokeWidth={1.8} />,
     },
     // {
     //   key: "totalRemainingSalary",
@@ -38,7 +38,7 @@ export function EmployeeStatsCards({ stats }: EmployeeStatsCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {cards.map((card) => (
         <div
           key={card.key}
