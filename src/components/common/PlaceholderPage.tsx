@@ -1,3 +1,4 @@
+"use client"
 import { ToolOutlined } from "@ant-design/icons";
 
 interface PlaceholderPageProps {

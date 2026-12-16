@@ -2,6 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import { getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { cache } from "react";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 import { RoleSetting } from "@/models/RoleSetting";
@@ -111,6 +112,4 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-export function getCurrentSession() {
-  return getServerSession(authOptions);
-}
+export const getCurrentSession = cache(() => getServerSession(authOptions));

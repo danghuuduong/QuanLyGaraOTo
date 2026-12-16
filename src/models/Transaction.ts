@@ -64,7 +64,11 @@ const TransactionSchema = new Schema<ITransaction>(
   }
 );
 
+
+TransactionSchema.index({ date: -1, createdAt: -1 });
+TransactionSchema.index({ type: 1, date: -1 });
 TransactionSchema.index({ source: 1, sourceId: 1 }, { unique: true });
+
 
 if (process.env.NODE_ENV !== "production" && mongoose.models.Transaction) {
   mongoose.deleteModel("Transaction");

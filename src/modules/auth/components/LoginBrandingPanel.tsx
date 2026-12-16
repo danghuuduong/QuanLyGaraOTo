@@ -1,3 +1,4 @@
+"use client"
 import { CarOutlined, CheckSquareOutlined } from "@ant-design/icons";
 
 const HIGHLIGHTS = [
