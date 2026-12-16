@@ -1,7 +1,7 @@
 "use client";
 
 import { Drawer, Tooltip } from "antd";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
 import { AppSidebar } from "./AppSidebar";
@@ -31,10 +31,9 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <HeaderSearchContext.Provider value={{ headerSearch, setHeaderSearch }}>
-      <div className="flex min-h-screen ">
+      <div className="flex min-h-screen">
         <aside
-          className={`relative hidden shrink-0 border-r border-[#EAECEF] bg-white shadow-[4px_0_12px_rgba(0,0,0,0.06)] transition-[width] 
-            duration-200 lg:block ${sidebarCollapsed ? "w-[65px]" : "w-[200px]"
+          className={`relative hidden shrink-0 border-r border-[#EAECEF] bg-white shadow-[4px_0_12px_rgba(0,0,0,0.06)] transition-[width] duration-200 lg:block ${sidebarCollapsed ? "w-[65px]" : "w-[200px]"
             }`}
         >
           <div className="sticky top-0 h-screen">
@@ -51,9 +50,9 @@ export function AppLayout({ children }: AppLayoutProps) {
                 className="absolute -right-4 top-1/2 z-30 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-md transition-all hover:border-[#F25C05] hover:bg-[#FEEFE6] hover:text-[#F25C05]"
               >
                 {sidebarCollapsed ? (
-                  <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                  <RightOutlined className="text-[14px]" />
                 ) : (
-                  <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                  <LeftOutlined className="text-[14px]" />
                 )}
               </button>
             </Tooltip>

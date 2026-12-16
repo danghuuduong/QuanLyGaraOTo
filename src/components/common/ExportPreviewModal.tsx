@@ -1,8 +1,13 @@
+
 "use client";
 
 import { Modal, Radio, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import {
+  DownloadOutlined,
+  FileExcelOutlined,
+  FilePdfOutlined,
+} from "@ant-design/icons";
 import { useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 
@@ -73,6 +78,7 @@ export function ExportPreviewModal<T extends { id: string }>({
     const thead = `<tr>${columns
       .map((c) => `<th>${c.title}</th>`)
       .join("")}</tr>`;
+
     const tbody = dataSource
       .map(
         (record) =>
@@ -105,6 +111,7 @@ export function ExportPreviewModal<T extends { id: string }>({
       </body>
       </html>
     `);
+
     printWindow.document.close();
     printWindow.focus();
     printWindow.print();
@@ -139,13 +146,13 @@ export function ExportPreviewModal<T extends { id: string }>({
           >
             <Radio.Button value="excel">
               <span className="inline-flex items-center gap-1.5">
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                <FileExcelOutlined className="text-emerald-600" />
                 Excel (.csv)
               </span>
             </Radio.Button>
             <Radio.Button value="pdf">
               <span className="inline-flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-red-600" />
+                <FilePdfOutlined className="text-red-600" />
                 PDF
               </span>
             </Radio.Button>
@@ -155,7 +162,7 @@ export function ExportPreviewModal<T extends { id: string }>({
             <AppButton onClick={onClose}>Đóng</AppButton>
             <AppButton
               variant="primary"
-              icon={<Download className="h-4 w-4" />}
+              icon={<DownloadOutlined />}
               onClick={handleExport}
               disabled={dataSource.length === 0}
             >
@@ -178,4 +185,3 @@ export function ExportPreviewModal<T extends { id: string }>({
     </Modal>
   );
 }
-

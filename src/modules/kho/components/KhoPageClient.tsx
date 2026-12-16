@@ -1,8 +1,15 @@
 "use client";
 
 import { App, Card, Input, Popconfirm, Segmented, Select, Tooltip } from "antd";
+import {
+  CopyOutlined,
+  DownloadOutlined,
+  EditOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
-import { Copy, Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
@@ -522,7 +529,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                     onClick={() => openImportMoreModal(record)}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <PlusOutlined className="text-sm" />
                   </button>
                 </Tooltip>
               )}
@@ -535,7 +542,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                     onClick={() => openEditModal(record)}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <EditOutlined className="text-sm" />
                   </button>
                 </Tooltip>
               )}
@@ -548,7 +555,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                     onClick={() => openCopyModal(record)}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#DBEAFE] hover:text-[#3B82F6]"
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <CopyOutlined className="text-sm" />
                   </button>
                 </Tooltip>
               )} */}
@@ -561,7 +568,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                     onClick={() => setDeleteTarget(record)}
                     className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <DeleteOutlined className="text-sm" />
                   </button>
                 </Tooltip>
               )}
@@ -687,7 +694,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                 className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
                 title="Xoá"
               >
-                <Trash2 className="h-4 w-4" />
+                <DeleteOutlined />
               </button>
             </Popconfirm>
           ),
@@ -803,7 +810,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                 className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
                 title="Xoá"
               >
-                <Trash2 className="h-4 w-4" />
+                <DeleteOutlined />
               </button>
             </Popconfirm>
           ),
@@ -857,7 +864,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
                 onChange={(e) => handleSearchInput(e.target.value)}
                 placeholder="Tìm vật tư..."
                 allowClear
-                prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+                prefix={<SearchOutlined className="mr-1 text-gray-400" />}
                 className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
               />
             </div>
@@ -865,7 +872,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
             {canDelete && selectedCount > 0 && (
               <AppButton
                 variant="danger"
-                icon={<Trash2 className="h-4 w-4" />}
+                icon={<DeleteOutlined />}
                 loading={bulkDeleting}
                 onClick={handleBulkDelete}
                 className="!h-[38px] !px-4"
@@ -875,7 +882,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
             )}
 
             <AppButton
-              icon={<Download className="h-4 w-4" />}
+              icon={<DownloadOutlined />}
               className="!h-[38px] !bg-green-500 !px-4 !text-white"
               onClick={() => setExportOpen(true)}
             >
@@ -885,7 +892,7 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
             {canCreate && (
               <AppButton
                 variant="primary"
-                icon={<Plus className="h-4 w-4" />}
+                icon={<PlusOutlined />}
                 onClick={openCreateModal}
                 className="!h-[38px] !px-4"
               >

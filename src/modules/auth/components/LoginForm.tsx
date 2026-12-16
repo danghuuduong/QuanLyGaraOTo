@@ -1,9 +1,9 @@
 "use client";
 
 import { Alert, App, Checkbox, Form, Input } from "antd";
-import { Car, Lock, Mail } from "lucide-react";
+import { CarOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 
@@ -14,7 +14,6 @@ interface LoginFormValues {
 }
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { message, modal } = App.useApp();
   const [form] = Form.useForm<LoginFormValues>();
@@ -71,7 +70,7 @@ export function LoginForm() {
       <div className="mx-auto w-full max-w-[400px]">
         <div className="mb-8 flex items-center gap-2.5 lg:hidden">
           <div className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#F25C05] text-white">
-            <Car className="h-5 w-5" strokeWidth={2} />
+            <CarOutlined className="text-xl" />
           </div>
           <span className="text-base font-semibold text-gray-900">
             Quản lý xe
@@ -118,7 +117,7 @@ export function LoginForm() {
             className="!mb-4"
           >
             <Input
-              prefix={<Mail className="mr-1.5 h-4 w-4 text-gray-400" />}
+              prefix={<MailOutlined className="mr-1.5 text-gray-400" />}
               placeholder="tài khoản"
               autoComplete="username"
               disabled={submitting}
@@ -142,7 +141,7 @@ export function LoginForm() {
             className="!mb-3"
           >
             <Input.Password
-              prefix={<Lock className="mr-1.5 h-4 w-4 text-gray-400" />}
+              prefix={<LockOutlined className="mr-1.5 text-gray-400" />}
               placeholder="••••••••"
               autoComplete="current-password"
               disabled={submitting}

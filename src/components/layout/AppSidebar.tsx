@@ -1,34 +1,34 @@
 "use client";
 
 import { Tooltip } from "antd";
+import {
+  AppstoreOutlined,
+  CarOutlined,
+  InboxOutlined,
+  SwapOutlined,
+  TeamOutlined,
+  CreditCardOutlined,
+  HistoryOutlined,
+  UserSwitchOutlined,
+  SafetyCertificateOutlined,
+} from "@ant-design/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArrowLeftRight,
-  Box,
-  Car,
-  CreditCard,
-  History,
-  LayoutGrid,
-  ShieldCheck,
-  UserCog,
-  Users,
-} from "lucide-react";
 import { useSession } from "next-auth/react";
 import type { ReactNode } from "react";
 import { isNavKeyHidden } from "@/lib/permissions";
 import { NAV_ITEMS } from "./navigation";
 
 const NAV_ICONS: Record<string, ReactNode> = {
-  overview: <LayoutGrid className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "xe-nha": <Car className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  kho: <Box className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "mua-ban-xe": <ArrowLeftRight className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "khach-hang": <Users className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "thu-chi": <CreditCard className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "lich-su-sua-chua": <History className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "nhan-vien": <UserCog className="h-[14px] w-[14px]" strokeWidth={1.8} />,
-  "tai-khoan": <ShieldCheck className="h-[14px] w-[14px]" strokeWidth={1.8} />,
+  overview: <AppstoreOutlined className="text-[14px]" />,
+  "xe-nha": <CarOutlined className="text-[14px]" />,
+  kho: <InboxOutlined className="text-[14px]" />,
+  "mua-ban-xe": <SwapOutlined className="text-[14px]" />,
+  "khach-hang": <TeamOutlined className="text-[14px]" />,
+  "thu-chi": <CreditCardOutlined className="text-[14px]" />,
+  "lich-su-sua-chua": <HistoryOutlined className="text-[14px]" />,
+  "nhan-vien": <UserSwitchOutlined className="text-[14px]" />,
+  "tai-khoan": <SafetyCertificateOutlined className="text-[14px]" />,
 };
 
 interface AppSidebarProps {
@@ -36,11 +36,17 @@ interface AppSidebarProps {
   onNavigate?: () => void;
 }
 
-export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
+export function AppSidebar({
+  collapsed = false,
+  onNavigate,
+}: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const role = session?.user?.role;
-  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
+  const userPermissions = (
+    session?.user as { permissions?: string[] } | undefined
+  )?.permissions;
+
   const visibleItems = NAV_ITEMS.filter(
     (item) => !isNavKeyHidden(role, item.key, userPermissions)
   );
@@ -52,16 +58,14 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
           }`}
       >
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#F25C05] text-white shadow-xs">
-          <Car
-            className="h-[18px] w-[18px] animate-[carMove_2s_ease-in-out_infinite]"
-            strokeWidth={2}
-          />
+          <CarOutlined className="text-[18px] animate-[carMove_2s_ease-in-out_infinite]" />
         </div>
-        {!collapsed ? (
+
+        {!collapsed && (
           <span className="truncate text-[15px] font-semibold tracking-tight text-gray-900">
             Quản lý xe
           </span>
-        ) : null}
+        )}
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -111,10 +115,10 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
               {!collapsed && (
                 <span
                   className={`truncate ${disabled
-                    ? "text-gray-400"
-                    : isActive
-                      ? "text-[#F25C05]"
-                      : "text-gray-700"
+                      ? "text-gray-400"
+                      : isActive
+                        ? "text-[#F25C05]"
+                        : "text-gray-700"
                     }`}
                 >
                   {item.label}
@@ -126,7 +130,11 @@ export function AppSidebar({ collapsed = false, onNavigate }: AppSidebarProps) {
           return collapsed ? (
             <Tooltip
               key={item.key}
-              title={disabled ? `${item.label} (Chưa khả dụng)` : item.label}
+              title={
+                disabled
+                  ? `${item.label} (Chưa khả dụng)`
+                  : item.label
+              }
               placement="right"
             >
               {linkEl}

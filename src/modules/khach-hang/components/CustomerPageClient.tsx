@@ -1,8 +1,22 @@
+
 "use client";
 
-import { App, Card, Input, Segmented, Select, Tooltip } from "antd";
+import {
+  App,
+  Card,
+  Input,
+  Segmented,
+  Select,
+  Tooltip,
+} from "antd";
+import {
+  DownloadOutlined,
+  EditOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
-import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
@@ -12,9 +26,18 @@ import { DataTable } from "@/components/common/DataTable";
 import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
 import { StatusTag } from "@/components/common/StatusTag";
 import { useHeaderSearch } from "@/components/layout/AppLayout";
-import { formatCurrencyVND, formatDateDDMMYYYY } from "@/lib/format";
-import type { CustomerItem, CustomersListResponse } from "@/types/customer";
-import { CompanyModal, type CompanySummaryItem } from "./CompanyModal";
+import {
+  formatCurrencyVND,
+  formatDateDDMMYYYY,
+} from "@/lib/format";
+import type {
+  CustomerItem,
+  CustomersListResponse,
+} from "@/types/customer";
+import {
+  CompanyModal,
+  type CompanySummaryItem,
+} from "./CompanyModal";
 import { CustomerModal } from "./CustomerModal";
 import { CustomerStatsCards } from "./CustomerStatsCards";
 
@@ -22,35 +45,70 @@ interface CustomerPageClientProps {
   initialData: CustomersListResponse;
 }
 
-export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
+export function CustomerPageClient({
+  initialData,
+}: CustomerPageClientProps) {
   const { message } = App.useApp();
   const { headerSearch } = useHeaderSearch();
   const { data: session } = useSession();
-  const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
-  const canCreate = hasPermission(session?.user?.role, "khach-hang:create", userPermissions);
-  const canEdit = hasPermission(session?.user?.role, "khach-hang:edit", userPermissions);
-  const canDelete = hasPermission(session?.user?.role, "khach-hang:delete", userPermissions);
 
-  const [data, setData] = useState<CustomersListResponse>(initialData);
-  const [activeTab, setActiveTab] = useState<"customers" | "companies">("customers");
-  const [companyFilter, setCompanyFilter] = useState<string>("");
+  const userPermissions = (
+    session?.user as { permissions?: string[] } | undefined
+  )?.permissions;
+
+  const canCreate = hasPermission(
+    session?.user?.role,
+    "khach-hang:create",
+    userPermissions
+  );
+
+  const canEdit = hasPermission(
+    session?.user?.role,
+    "khach-hang:edit",
+    userPermissions
+  );
+
+  const canDelete = hasPermission(
+    session?.user?.role,
+    "khach-hang:delete",
+    userPermissions
+  );
+
+  const [data, setData] =
+    useState<CustomersListResponse>(initialData);
+
+  const [activeTab, setActiveTab] = useState<
+    "customers" | "companies"
+  >("customers");
+
+  const [companyFilter, setCompanyFilter] = useState("");
   const [localSearch, setLocalSearch] = useState("");
   const [page, setPage] = useState(initialData.page);
   const [pageSize, setPageSize] = useState(initialData.pageSize);
   const [loading, setLoading] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<CustomerItem | null>(null);
+  const [editingItem, setEditingItem] =
+    useState<CustomerItem | null>(null);
 
-  const [deleteTarget, setDeleteTarget] = useState<CustomerItem | null>(null);
+  const [deleteTarget, setDeleteTarget] =
+    useState<CustomerItem | null>(null);
+
   const [deleting, setDeleting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  const [companiesData, setCompaniesData] = useState<CompanySummaryItem[]>([]);
+  const [companiesData, setCompaniesData] =
+    useState<CompanySummaryItem[]>([]);
+
   const [companiesLoading, setCompaniesLoading] = useState(false);
   const [companyModalOpen, setCompanyModalOpen] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<CompanySummaryItem | null>(null);
-  const [deleteCompanyTarget, setDeleteCompanyTarget] = useState<CompanySummaryItem | null>(null);
+
+  const [editingCompany, setEditingCompany] =
+    useState<CompanySummaryItem | null>(null);
+
+  const [deleteCompanyTarget, setDeleteCompanyTarget] =
+    useState<CompanySummaryItem | null>(null);
+
   const [deletingCompany, setDeletingCompany] = useState(false);
 
   const isFirstRender = useRef(true);
@@ -65,6 +123,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       nextSearch: string;
     }) => {
       setLoading(true);
+
       try {
         const searchParams = new URLSearchParams({
           page: String(params.nextPage),
@@ -72,22 +131,29 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
           company: params.nextCompany,
           search: params.nextSearch,
         });
+
         const response = await fetch(
           `/api/customers?${searchParams.toString()}`,
           { cache: "no-store" }
         );
-        const payload = (await response.json()) as CustomersListResponse & {
-          message?: string;
-        };
+
+        const payload =
+          (await response.json()) as CustomersListResponse & {
+            message?: string;
+          };
 
         if (!response.ok) {
-          message.error(payload.message || "Không thể tải danh sách khách hàng.");
+          message.error(
+            payload.message || "Không thể tải danh sách khách hàng."
+          );
           return;
         }
 
         setData(payload);
       } catch {
-        message.error("Lỗi kết nối máy chủ khi tải danh sách khách hàng.");
+        message.error(
+          "Lỗi kết nối máy chủ khi tải danh sách khách hàng."
+        );
       } finally {
         setLoading(false);
       }
@@ -97,21 +163,29 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const fetchCompanies = useCallback(async () => {
     setCompaniesLoading(true);
+
     try {
-      const response = await fetch("/api/companies", { cache: "no-store" });
+      const response = await fetch("/api/companies", {
+        cache: "no-store",
+      });
+
       const payload = (await response.json()) as {
         items?: CompanySummaryItem[];
         message?: string;
       };
 
       if (!response.ok) {
-        message.error(payload.message || "Không thể tải danh sách công ty.");
+        message.error(
+          payload.message || "Không thể tải danh sách công ty."
+        );
         return;
       }
 
       setCompaniesData(payload.items ?? []);
     } catch {
-      message.error("Lỗi kết nối máy chủ khi tải danh sách công ty.");
+      message.error(
+        "Lỗi kết nối máy chủ khi tải danh sách công ty."
+      );
     } finally {
       setCompaniesLoading(false);
     }
@@ -139,14 +213,23 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [page, pageSize, companyFilter, effectiveSearch, fetchCustomers]);
+  }, [
+    page,
+    pageSize,
+    companyFilter,
+    effectiveSearch,
+    fetchCustomers,
+  ]);
 
   const handleSearchInput = (value: string) => {
     setLocalSearch(value);
     setPage(1);
   };
 
-  const handlePageChange = (nextPage: number, nextSize: number) => {
+  const handlePageChange = (
+    nextPage: number,
+    nextSize: number
+  ) => {
     setPage(nextPage);
     setPageSize(nextSize);
   };
@@ -166,6 +249,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       setPage(1);
       return;
     }
+
     void fetchCustomers({
       nextPage: page,
       nextPageSize: pageSize,
@@ -176,25 +260,36 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+
     setDeleting(true);
 
     try {
-      const response = await fetch(`/api/customers/${deleteTarget.id}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `/api/customers/${deleteTarget.id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
       const payload = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
 
       if (!response.ok) {
-        message.error(payload.message || "Không thể xóa khách hàng.");
+        message.error(
+          payload.message || "Không thể xóa khách hàng."
+        );
         return;
       }
 
       message.success(payload.message || "Đã xóa khách hàng.");
       setDeleteTarget(null);
 
-      const nextPage = data.items.length === 1 && page > 1 ? page - 1 : page;
+      const nextPage =
+        data.items.length === 1 && page > 1
+          ? page - 1
+          : page;
+
       if (nextPage !== page) {
         setPage(nextPage);
       } else {
@@ -206,7 +301,9 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         });
       }
     } catch {
-      message.error("Lỗi kết nối máy chủ khi xóa khách hàng.");
+      message.error(
+        "Lỗi kết nối máy chủ khi xóa khách hàng."
+      );
     } finally {
       setDeleting(false);
     }
@@ -218,14 +315,12 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "name",
       key: "name",
       width: 220,
-      render: (name: string, cache) => {
-        const initial = name.trim().charAt(0).toUpperCase() || "K";
+      render: (name: string) => {
         return (
           <div className="flex items-center gap-2.5">
-            {/* <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FEEFE6] text-xs font-semibold text-[#F25C05]">
-              {initial}
-            </span> */}
-            <span className="font-semibold text-gray-900">{name}</span>
+            <span className="font-semibold text-gray-900">
+              {name}
+            </span>
           </div>
         );
       },
@@ -260,10 +355,11 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       width: 110,
       align: "center",
       render: (count: number) => (
-        <span className="font-medium text-gray-900 tabular-nums">{count}</span>
+        <span className="font-medium text-gray-900 tabular-nums">
+          {count}
+        </span>
       ),
     },
-
     {
       title: "Ngày tạo",
       dataIndex: "createdAt",
@@ -289,57 +385,61 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
     },
     ...(canEdit || canDelete
       ? [
-          {
-            title: "Thao tác",
-            key: "actions",
-            width: 88,
-            align: "center" as const,
-            render: (_value: unknown, record: CustomerItem) => (
-              <div
-                className="flex items-center justify-center gap-1"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {canEdit && (
-                  <Tooltip title="Chỉnh sửa">
-                    <button
-                      type="button"
-                      aria-label={`Chỉnh sửa ${record.name}`}
-                      onClick={() => openEditModal(record)}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </Tooltip>
-                )}
+        {
+          title: "Thao tác",
+          key: "actions",
+          width: 88,
+          align: "center" as const,
+          render: (
+            _value: unknown,
+            record: CustomerItem
+          ) => (
+            <div
+              className="flex items-center justify-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {canEdit && (
+                <Tooltip title="Chỉnh sửa">
+                  <button
+                    type="button"
+                    aria-label={`Chỉnh sửa ${record.name}`}
+                    onClick={() => openEditModal(record)}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                  >
+                    <EditOutlined />
+                  </button>
+                </Tooltip>
+              )}
 
-                {canDelete && (
-                  <Tooltip title="Xóa">
-                    <button
-                      type="button"
-                      aria-label={`Xóa ${record.name}`}
-                      onClick={() => setDeleteTarget(record)}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </Tooltip>
-                )}
-              </div>
-            ),
-          },
-        ]
+              {canDelete && (
+                <Tooltip title="Xóa">
+                  <button
+                    type="button"
+                    aria-label={`Xóa ${record.name}`}
+                    onClick={() => setDeleteTarget(record)}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                  >
+                    <DeleteOutlined />
+                  </button>
+                </Tooltip>
+              )}
+            </div>
+          ),
+        },
+      ]
       : []),
   ];
+
   const congty = new Set(
     data.items
-      .map(item => item.companyName?.trim())
+      .map((item) => item.companyName?.trim())
       .filter(Boolean)
   ).size;
 
   const khachLe = new Set(
     data.items
-      .filter(item => !item.companyName?.trim())
-      .map(item => item.name?.trim())
+      .filter((item) => !item.companyName?.trim())
+      .map((item) => item.name?.trim())
       .filter(Boolean)
   ).size;
 
@@ -349,7 +449,9 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "companyName",
       key: "companyName",
       render: (value: string) => (
-        <span className="font-medium text-gray-900">{value}</span>
+        <span className="font-medium text-gray-900">
+          {value}
+        </span>
       ),
     },
     {
@@ -357,16 +459,19 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "address",
       key: "address",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "Chưa có địa chỉ"}</span>
+        <span className="text-gray-600">
+          {value || "Chưa có địa chỉ"}
+        </span>
       ),
     },
-
     {
       title: "Số điện thoại",
       dataIndex: "phone",
       key: "phone",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "Chưa có"}</span>
+        <span className="text-gray-600">
+          {value || "Chưa có"}
+        </span>
       ),
     },
     {
@@ -374,7 +479,9 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       dataIndex: "representative",
       key: "representative",
       render: (value: string) => (
-        <span className="text-gray-600">{value || "Chưa có"}</span>
+        <span className="text-gray-600">
+          {value || "Chưa có"}
+        </span>
       ),
     },
     {
@@ -383,7 +490,9 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       key: "driverCount",
       align: "center",
       render: (value: number) => (
-        <span className="font-medium text-gray-900">{value}</span>
+        <span className="font-medium text-gray-900">
+          {value}
+        </span>
       ),
     },
     {
@@ -417,7 +526,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
               }}
               className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
             >
-              <Pencil className="h-3.5 w-3.5" />
+              <EditOutlined />
             </button>
           </Tooltip>
 
@@ -428,7 +537,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
               onClick={() => setDeleteCompanyTarget(record)}
               className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <DeleteOutlined />
             </button>
           </Tooltip>
         </div>
@@ -438,6 +547,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const handleCompanySyncSuccess = () => {
     void fetchCompanies();
+
     void fetchCustomers({
       nextPage: page,
       nextPageSize: pageSize,
@@ -448,20 +558,28 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
 
   const handleConfirmDeleteCompany = async () => {
     if (!deleteCompanyTarget) return;
+
     setDeletingCompany(true);
 
     try {
       const response = await fetch("/api/companies", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: deleteCompanyTarget.companyName }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: deleteCompanyTarget.companyName,
+        }),
       });
+
       const payload = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
 
       if (!response.ok) {
-        message.error(payload.message || "Không thể xóa công ty.");
+        message.error(
+          payload.message || "Không thể xóa công ty."
+        );
         return;
       }
 
@@ -469,7 +587,9 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
       setDeleteCompanyTarget(null);
       handleCompanySyncSuccess();
     } catch {
-      message.error("Lỗi kết nối máy chủ khi xóa công ty.");
+      message.error(
+        "Lỗi kết nối máy chủ khi xóa công ty."
+      );
     } finally {
       setDeletingCompany(false);
     }
@@ -491,19 +611,26 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
           <div className="overflow-x-auto">
             <Segmented
               value={activeTab}
-              onChange={(val) => setActiveTab(val as "customers" | "companies")}
+              onChange={(val) =>
+                setActiveTab(val as "customers" | "companies")
+              }
               options={[
-                { label: "Khách hàng", value: "customers" },
-                { label: "Công ty", value: "companies" },
+                {
+                  label: "Khách hàng",
+                  value: "customers",
+                },
+                {
+                  label: "Công ty",
+                  value: "companies",
+                },
               ]}
             />
           </div>
 
-
           <div>
             <AppButton
-              icon={<Download className="h-4 w-4" />}
-              className=" !bg-green-500 !text-white"
+              icon={<DownloadOutlined />}
+              className="!bg-green-500 !text-white"
               onClick={() => setExportOpen(true)}
             >
               Xuất file
@@ -512,7 +639,7 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
             {canCreate && (
               <AppButton
                 variant="primary"
-                icon={<Plus className="h-4 w-4" />}
+                icon={<PlusOutlined />}
                 onClick={() => {
                   if (activeTab === "companies") {
                     setEditingCompany(null);
@@ -523,12 +650,12 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
                 }}
                 className="ml-2"
               >
-                {activeTab === "companies" ? "Thêm công ty" : "Thêm khách hàng"}
+                {activeTab === "companies"
+                  ? "Thêm công ty"
+                  : "Thêm khách hàng"}
               </AppButton>
             )}
-
           </div>
-
         </div>
 
         {activeTab === "customers" ? (
@@ -537,10 +664,14 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
               <div className="sm:col-span-2 lg:flex-1">
                 <Input
                   value={localSearch}
-                  onChange={(e) => handleSearchInput(e.target.value)}
+                  onChange={(e) =>
+                    handleSearchInput(e.target.value)
+                  }
                   placeholder="Tìm tên, biển số, công ty..."
                   allowClear
-                  prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+                  prefix={
+                    <SearchOutlined className="mr-1 text-gray-400" />
+                  }
                   className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
                 />
               </div>
@@ -555,7 +686,10 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
                 placeholder="Tất cả công ty"
                 className="w-full sm:!w-52"
                 options={[
-                  { label: "Chưa có Cty", value: "__individual__" },
+                  {
+                    label: "Chưa có Cty",
+                    value: "__individual__",
+                  },
                   ...data.companies.map((c) => ({
                     label: c,
                     value: c,
@@ -608,8 +742,10 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
           deleteTarget ? (
             <span>
               Bạn có chắc chắn muốn xóa khách hàng{" "}
-              <strong className="text-gray-900">{deleteTarget.name}</strong> (
-              {deleteTarget.plate})?
+              <strong className="text-gray-900">
+                {deleteTarget.name}
+              </strong>{" "}
+              ({deleteTarget.plate})?
             </span>
           ) : null
         }
@@ -633,18 +769,28 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
         dataSource={data.items}
         onClose={() => setExportOpen(false)}
         columns={[
-          { title: "Tên khách hàng", key: "name" },
-          { title: "Biển số", key: "plate" },
+          {
+            title: "Tên khách hàng",
+            key: "name",
+          },
+          {
+            title: "Biển số",
+            key: "plate",
+          },
           {
             title: "Công ty",
             key: "companyName",
             render: (r) => r.companyName || "—",
           },
-          { title: "Số lần sửa", key: "repairCount" },
+          {
+            title: "Số lần sửa",
+            key: "repairCount",
+          },
           {
             title: "Doanh thu",
             key: "totalRevenue",
-            render: (r) => `${(r.totalRevenue ?? 0).toLocaleString("vi-VN")} đ`,
+            render: (r) =>
+              `${(r.totalRevenue ?? 0).toLocaleString("vi-VN")} đ`,
           },
         ]}
       />
@@ -659,7 +805,8 @@ export function CustomerPageClient({ initialData }: CustomerPageClientProps) {
               <strong className="text-gray-900">
                 {deleteCompanyTarget.companyName}
               </strong>
-              ? Tên công ty sẽ bị xóa khỏi danh sách khách hàng và lịch sử sửa chữa.
+              ? Tên công ty sẽ bị xóa khỏi danh sách khách hàng
+              và lịch sử sửa chữa.
             </span>
           ) : null
         }

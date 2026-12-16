@@ -1,11 +1,15 @@
 "use client";
 
-import { Dropdown, Input, type MenuProps } from "antd";
-import { Download, LogOut, Menu, Search, Share2, User, Settings } from "lucide-react";
+import { Dropdown, type MenuProps } from "antd";
+import {
+  LogoutOutlined,
+  MenuOutlined,
+  ShareAltOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import { signOut, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { AppButton } from "@/components/common/AppButton";
-import { getPageTitleByPath } from "./navigation";
 
 interface AppHeaderProps {
   onOpenMobileMenu: () => void;
@@ -15,12 +19,9 @@ interface AppHeaderProps {
 
 export function AppHeader({
   onOpenMobileMenu,
-  searchValue = "",
-  onSearchChange,
 }: AppHeaderProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const pageTitle = getPageTitleByPath(pathname);
 
   const userName = session?.user?.name || "Admin";
   const userRoleLabel = session?.user?.roleLabel || "Chủ xưởng";
@@ -47,7 +48,7 @@ export function AppHeader({
     { type: "divider" },
     {
       key: "profile",
-      icon: <User className="h-4 w-4 text-[#3B82F6]" />,
+      icon: <UserOutlined className="h-4 w-4 text-[#3B82F6]" />,
       label: <span className="text-gray-900">Profile</span>,
       onClick: () => {
         void (window.location.href = "/profile");
@@ -56,7 +57,7 @@ export function AppHeader({
     { type: "divider" },
     {
       key: "logout",
-      icon: <LogOut className="h-4 w-4 text-[#B91C1C]" />,
+      icon: <LogoutOutlined className="h-4 w-4 text-[#B91C1C]" />,
       label: <span className="text-[#B91C1C]">Đăng xuất</span>,
       onClick: () => {
         void signOut({ redirect: false }).then(() => {
@@ -75,7 +76,7 @@ export function AppHeader({
           aria-label="Mở menu"
           className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#E5E7EB] text-gray-700 hover:bg-gray-100 lg:hidden"
         >
-          <Menu className="h-5 w-5" />
+          <MenuOutlined className="h-5 w-5" />
         </button>
       </div>
 
@@ -86,14 +87,14 @@ export function AppHeader({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="Tìm kiếm..."
             allowClear
-            prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+            prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
             className="!h-[38px] !rounded-[8px] !border-[#E5E7EB]"
           />
         </div> */}
 
         <AppButton
           variant="secondary"
-          icon={<Share2 className="h-4 w-4" />}
+          icon={<ShareAltOutlined className="h-4 w-4" />}
           className="hidden sm:inline-flex"
         >
           Chia sẻ

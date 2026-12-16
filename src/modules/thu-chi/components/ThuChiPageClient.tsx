@@ -1,8 +1,15 @@
+
 "use client";
 
 import { App, Card, Popconfirm, Segmented, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ArrowDownLeft, ArrowUpRight, Download, Trash2, Wallet } from "lucide-react";
+import {
+  ArrowRightOutlined,
+  DownloadOutlined,
+  DeleteOutlined,
+  WalletOutlined,
+  DollarOutlined,
+} from "@ant-design/icons";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
@@ -180,30 +187,30 @@ export function ThuChiPageClient() {
     },
     ...(canDelete
       ? [
-          {
-            title: "Thao tác",
-            key: "actions",
-            width: 100,
-            align: "center" as const,
-            render: (_: unknown, record: TransactionItem) => (
-              <Popconfirm
-                title="Xoá giao dịch này?"
-                okText="Xoá"
-                okType="danger"
-                cancelText="Huỷ"
-                onConfirm={() => handleDeleteIds([record.id])}
+        {
+          title: "Thao tác",
+          key: "actions",
+          width: 100,
+          align: "center" as const,
+          render: (_: unknown, record: TransactionItem) => (
+            <Popconfirm
+              title="Xoá giao dịch này?"
+              okText="Xoá"
+              okType="danger"
+              cancelText="Huỷ"
+              onConfirm={() => handleDeleteIds([record.id])}
+            >
+              <button
+                type="button"
+                className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                title="Xoá"
               >
-                <button
-                  type="button"
-                  className="cursor-pointer rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
-                  title="Xoá"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </Popconfirm>
-            ),
-          },
-        ]
+                <DeleteOutlined className="text-base" />
+              </button>
+            </Popconfirm>
+          ),
+        },
+      ]
       : []),
   ];
 
@@ -222,7 +229,7 @@ export function ThuChiPageClient() {
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <Wallet className="h-5 w-5" />
+              <WalletOutlined className="text-xl" />
             </div>
           </div>
 
@@ -234,7 +241,7 @@ export function ThuChiPageClient() {
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-              <ArrowDownLeft className="h-5 w-5" />
+              <DollarOutlined className="text-xl" />
             </div>
           </div>
 
@@ -246,7 +253,7 @@ export function ThuChiPageClient() {
               </p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600">
-              <ArrowUpRight className="h-5 w-5" />
+              <ArrowRightOutlined className="text-xl" />
             </div>
           </div>
         </div>
@@ -278,7 +285,7 @@ export function ThuChiPageClient() {
               >
                 <AppButton
                   variant="danger"
-                  icon={<Trash2 className="h-4 w-4" />}
+                  icon={<DeleteOutlined />}
                   loading={bulkDeleting}
                 >
                   Xoá đã chọn ({selectedRowKeys.length})
@@ -286,7 +293,7 @@ export function ThuChiPageClient() {
               </Popconfirm>
             )}
             <AppButton
-              icon={<Download className="h-4 w-4" />}
+              icon={<DownloadOutlined />}
               className="!bg-green-500 !text-white"
               onClick={() => setExportOpen(true)}
             >
@@ -310,9 +317,9 @@ export function ThuChiPageClient() {
           rowSelection={
             canDelete
               ? {
-                  selectedRowKeys,
-                  onChange: (keys) => setSelectedRowKeys(keys),
-                }
+                selectedRowKeys,
+                onChange: (keys) => setSelectedRowKeys(keys),
+              }
               : undefined
           }
         />

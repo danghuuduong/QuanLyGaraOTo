@@ -1,6 +1,11 @@
+
 "use client";
 
-import { Banknote, CheckCircle2, Clock, HandCoins } from "lucide-react";
+import {
+  BankOutlined,
+  CheckCircleOutlined,
+  DollarOutlined,
+} from "@ant-design/icons";
 import type { EmployeeStats } from "@/types/employee";
 import { formatCurrencyVND } from "@/lib/format";
 
@@ -14,26 +19,25 @@ export function EmployeeStatsCards({ stats }: EmployeeStatsCardsProps) {
       key: "totalBaseSalary",
       label: "Lương nhân viên",
       value: formatCurrencyVND(stats.totalBaseSalary ?? 0),
-      icon: <Banknote className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <BankOutlined className="text-xl text-[#F25C05]" />,
     },
     {
       key: "totalPaidAmount",
       label: "Tổng đã thanh toán - từ trước đến nay",
       value: formatCurrencyVND(stats.totalPaidAmount ?? 0),
-
-      icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" strokeWidth={1.8} />,
+      icon: <CheckCircleOutlined className="text-xl text-emerald-600" />,
     },
     {
       key: "totalAdvanceAmount",
       label: "Ứng - của nhân viên",
       value: formatCurrencyVND(stats.totalAdvanceAmount ?? 0),
-      icon: <HandCoins className="h-5 w-5 text-red-600" strokeWidth={1.8} />,
+      icon: <DollarOutlined className="text-xl text-red-600" />,
     },
     // {
     //   key: "totalRemainingSalary",
     //   label: "Còn phải trả",
     //   value: formatCurrencyVND(stats.totalRemainingSalary ?? 0),
-    //   icon: <Clock className="h-5 w-5 text-blue-600" strokeWidth={1.8} />,
+    //   icon: <ClockCircleOutlined className="text-xl text-blue-600" />,
     // },
   ];
 

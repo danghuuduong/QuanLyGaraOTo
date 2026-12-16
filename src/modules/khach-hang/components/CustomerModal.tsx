@@ -1,7 +1,12 @@
 "use client";
 
 import { App, Form, Input, Segmented, Select } from "antd";
-import { Plus, Save, Pencil, X } from "lucide-react";
+import {
+  PlusOutlined,
+  SaveOutlined,
+  EditOutlined,
+  CloseOutlined,
+} from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import type { CustomerItem } from "@/types/customer";
@@ -170,7 +175,7 @@ export function CustomerModal({
       }
       submitLabel={isEdit ? "Lưu thay đổi" : "Thêm Mới"}
       submitIcon={
-        isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
+        isEdit ? <SaveOutlined /> : <PlusOutlined />
       }
       loading={submitting}
       width={520}
@@ -221,7 +226,7 @@ export function CustomerModal({
                 onClick={handleChangeCompany}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-100 px-3 text-xs font-semibold text-amber-700 hover:bg-amber-200"
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <EditOutlined />
                 Đổi
               </button>
             </div>
@@ -252,7 +257,7 @@ export function CustomerModal({
                 onClick={handleCancelCompanyChange}
                 className="inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-300 px-3 text-xs font-semibold text-gray-600 hover:bg-gray-100"
               >
-                <X className="h-3.5 w-3.5" />
+                <CloseOutlined />
                 Hủy
               </button>
             </div>

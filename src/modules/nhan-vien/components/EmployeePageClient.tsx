@@ -5,14 +5,14 @@ import { App, Card, Input, Select, Tag, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import {
-  Download,
-  HandCoins,
-  LoaderCircle,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+  DownloadOutlined,
+  DollarOutlined,
+  LoadingOutlined,
+  EditOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
@@ -440,8 +440,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                 }
               >
                 {isSaving ? (
-                  <LoaderCircle
-                    size={14}
+                  <LoadingOutlined
                     className="animate-spin text-blue-500"
                   />
                 ) : isLeave ? (
@@ -583,12 +582,10 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                 onClick={() => setAdvanceTarget(record)}
                 className="inline-flex h-8 cursor-pointer items-center gap-0.5 rounded-[6px] border border-amber-200 bg-amber-50 px-1 text-xs font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-100"
               >
-                <HandCoins className="h-3.5 w-3.5" />
+                <DollarOutlined className="h-3.5 w-3.5" />
                 Ứng
               </button>
             )}
-
-
 
             {canEdit && (
               <Tooltip title="Chỉnh sửa">
@@ -598,7 +595,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                   onClick={() => openEditModal(record)}
                   className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <EditOutlined className="h-3.5 w-3.5" />
                 </button>
               </Tooltip>
             )}
@@ -614,7 +611,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                   className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
                     }`}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <DeleteOutlined className="h-3.5 w-3.5" />
                 </button>
               </Tooltip>
             )}
@@ -637,7 +634,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                 onChange={(e) => handleSearchInput(e.target.value)}
                 placeholder="Tìm tên, SĐT, tài khoản..."
                 allowClear
-                prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+                prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
                 className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
               />
             </div>
@@ -681,7 +678,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
 
           <div className="flex items-center gap-2">
             <AppButton
-              icon={<Download className="h-4 w-4" />}
+              icon={<DownloadOutlined className="h-4 w-4" />}
               className="!bg-green-500 !text-white"
             >
               Xuất file
@@ -690,7 +687,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
             {canCreate && (
               <AppButton
                 variant="primary"
-                icon={<Plus className="h-4 w-4" />}
+                icon={<PlusOutlined className="h-4 w-4" />}
                 onClick={openCreateModal}
                 className="!h-[38px] !px-4"
               >

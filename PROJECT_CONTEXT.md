@@ -198,7 +198,6 @@ The API is built using Next.js API routes with the following structure:
 - antd: ^6.7.3
 - bcryptjs: ^3.0.3
 - dayjs: ^1.11.23
-- lucide-react: ^1.89.0
 - mongoose: ^9.13.3
 - next: 16.5.1
 - next-auth: ^4.24.15

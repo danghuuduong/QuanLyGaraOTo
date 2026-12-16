@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, User, Users } from "lucide-react";
+import { TeamOutlined, BankOutlined, DollarOutlined } from "@ant-design/icons";
 import type { CustomerStats } from "@/types/customer";
 import { formatCurrencyVND } from "@/lib/format";
 
@@ -16,19 +16,19 @@ export function CustomerStatsCards({ stats, soCongTy, tongdoanhthu }: CustomerSt
       key: "total",
       label: "Tổng khách hàng",
       value: `${stats.totalCustomers} khách`,
-      icon: <Users className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <TeamOutlined className="text-[#F25C05] text-xl" />,
     },
     {
       key: "company",
       label: "Công ty",
       value: `${soCongTy} Công ty`,
-      icon: <Building2 className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <BankOutlined className="text-[#F25C05] text-xl" />,
     },
     {
       key: "doanhthu",
       label: "Tổng Doanh thu",
       value: formatCurrencyVND(tongdoanhthu),
-      icon: <User className="h-5 w-5 text-[#05f211]" strokeWidth={1.8} />,
+      icon: <DollarOutlined className="text-[#05f211] text-xl" />,
     },
   ];
 

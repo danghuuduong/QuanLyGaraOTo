@@ -9,8 +9,8 @@ import {
   Segmented,
   Select,
 } from "antd";
+import { PlusOutlined, SaveOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
-import { Plus, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import type { MaterialItem } from "@/types/material";
@@ -125,23 +125,23 @@ export function ImportStockModal({
 
       const payloadBody = isRestock
         ? {
-            mode: "restock",
-            materialId: values.materialId,
-            quantity: Number(values.quantity ?? 0),
-            importPrice: Number(values.importPrice ?? 0),
-            importedAt: values.importedAt.toISOString(),
-            note: values.note?.trim() ?? "",
-          }
+          mode: "restock",
+          materialId: values.materialId,
+          quantity: Number(values.quantity ?? 0),
+          importPrice: Number(values.importPrice ?? 0),
+          importedAt: values.importedAt.toISOString(),
+          note: values.note?.trim() ?? "",
+        }
         : {
-            mode: "create",
-            name: values.name.trim(),
-            code: values.code.trim(),
-            unit: values.unit?.trim() ?? "",
-            quantity: Number(values.quantity ?? 0),
-            importPrice: Number(values.importPrice ?? 0),
-            importedAt: values.importedAt.toISOString(),
-            note: values.note?.trim() ?? "",
-          };
+          mode: "create",
+          name: values.name.trim(),
+          code: values.code.trim(),
+          unit: values.unit?.trim() ?? "",
+          quantity: Number(values.quantity ?? 0),
+          importPrice: Number(values.importPrice ?? 0),
+          importedAt: values.importedAt.toISOString(),
+          note: values.note?.trim() ?? "",
+        };
 
       const response = await fetch(endpoint, {
         method,
@@ -196,7 +196,7 @@ export function ImportStockModal({
       }
       submitLabel={isEdit ? "Lưu thay đổi" : "Lưu phiếu nhập"}
       submitIcon={
-        isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
+        isEdit ? <SaveOutlined /> : <PlusOutlined />
       }
       loading={submitting}
       width={560}

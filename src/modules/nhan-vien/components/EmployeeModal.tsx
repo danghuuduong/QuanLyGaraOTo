@@ -1,8 +1,11 @@
 "use client";
 
 import { App, DatePicker, Form, Input, InputNumber, Select } from "antd";
+import {
+  PlusOutlined,
+  SaveOutlined,
+} from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
-import { Plus, Save, Upload, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { AppButton } from "@/components/common/AppButton";
@@ -186,7 +189,11 @@ export function EmployeeModal({
       }
       submitLabel={isEdit ? "Lưu thay đổi" : "Lưu nhân viên"}
       submitIcon={
-        isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
+        isEdit ? (
+          <SaveOutlined className="h-4 w-4" />
+        ) : (
+          <PlusOutlined className="h-4 w-4" />
+        )
       }
       loading={submitting}
       width={680}

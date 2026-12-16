@@ -1,4 +1,4 @@
-import { Car, CheckSquare } from "lucide-react";
+import { CarOutlined, CheckSquareOutlined } from "@ant-design/icons";
 
 const HIGHLIGHTS = [
   "Theo dõi đăng kiểm và doanh thu xe nhà",
@@ -12,7 +12,7 @@ export function LoginBrandingPanel() {
     <div className="hidden flex-col justify-between bg-[#F25C05] p-10 text-white lg:flex xl:p-14">
       <div className="flex items-center gap-2.5">
         <div className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-white text-[#F25C05] shadow-xs">
-          <Car className="h-5 w-5" strokeWidth={2} />
+          <CarOutlined className="text-[20px]" />
         </div>
         <span className="text-[16px] font-semibold tracking-tight">
           Quản lý xe
@@ -30,7 +30,7 @@ export function LoginBrandingPanel() {
               key={item}
               className="flex items-center gap-3 text-[15px] text-white/95"
             >
-              <CheckSquare className="h-[18px] w-[18px] shrink-0 text-white/90" strokeWidth={1.8} />
+              <CheckSquareOutlined className="shrink-0 text-[18px] text-white/90" />
               <span>{item}</span>
             </li>
           ))}

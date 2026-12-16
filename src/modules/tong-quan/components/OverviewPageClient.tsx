@@ -3,14 +3,14 @@
 
 import { App, Card, Select, Spin, Tooltip } from "antd";
 import {
-  ArrowDown,
-  ArrowUp,
-  ClipboardCheck,
-  History,
-  Package,
-  Users,
-  Wallet,
-} from "lucide-react";
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  FileDoneOutlined,
+  HistoryOutlined,
+  InboxOutlined,
+  TeamOutlined,
+  WalletOutlined,
+} from "@ant-design/icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatCurrencyVND } from "@/lib/format";
 
@@ -34,7 +34,6 @@ interface OverviewData {
     customerCount: number;
   };
 }
-
 
 function PercentBadge({
   pct,
@@ -188,10 +187,8 @@ export function OverviewPageClient() {
   return (
     <Card>
       <div className="space-y-5">
-
         {/* Bộ lọc thời gian */}
         <div className="flex flex-wrap items-center justify-end gap-2 border-b border-gray-200 pb-3">
-
           {/* Chọn tháng */}
           <Select
             size="small"
@@ -240,14 +237,10 @@ export function OverviewPageClient() {
 
         <Spin spinning={loading}>
           <div className="space-y-5">
-
             {/* Hàng 1: Biểu đồ Thu - Chi + Nguồn thu / Chi theo loại */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-
               {/* Biểu đồ */}
-              <div className="flex flex-col justify-between rounded-xl border
-               border-gray-200 bg-white p-5 lg:col-span-8">
-
+              <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 lg:col-span-8">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="text-xs font-medium text-gray-500">
@@ -346,7 +339,6 @@ export function OverviewPageClient() {
 
               {/* Cột phải: Thu theo nguồn & Chi theo loại */}
               <div className="flex flex-col gap-4 lg:col-span-4">
-
                 {/* Thu theo nguồn */}
                 <div className="rounded-xl border border-gray-200 bg-white p-5">
                   <h3 className="mb-3.5 text-sm font-semibold text-gray-900">
@@ -437,11 +429,10 @@ export function OverviewPageClient() {
 
             {/* Hàng 2: 3 Card Tổng thu, Tổng chi, Lợi nhuận */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-
               {/* Tổng thu */}
               <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                  <ArrowUp className="h-3.5 w-3.5 text-emerald-600" />
+                  <ArrowUpOutlined className="text-emerald-600" />
                   Tổng thu
                 </div>
 
@@ -459,7 +450,7 @@ export function OverviewPageClient() {
               {/* Tổng chi */}
               <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                  <ArrowDown className="h-3.5 w-3.5 text-red-600" />
+                  <ArrowDownOutlined className="text-red-600" />
                   Tổng chi
                 </div>
 
@@ -478,7 +469,7 @@ export function OverviewPageClient() {
               {/* Lợi nhuận */}
               <div className="rounded-xl border border-orange-200 bg-[#FFF5EF] p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
-                  <Wallet className="h-3.5 w-3.5 text-[#F25C05]" />
+                  <WalletOutlined className="text-[#F25C05]" />
                   Lợi nhuận
                 </div>
 
@@ -501,11 +492,10 @@ export function OverviewPageClient() {
               </h3>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
                 {/* Xe sắp hết đăng kiểm */}
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <ClipboardCheck className="h-4 w-4" />
+                    <FileDoneOutlined />
                   </div>
 
                   <div>
@@ -522,7 +512,7 @@ export function OverviewPageClient() {
                 {/* Hàng sắp hết */}
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <Package className="h-4 w-4" />
+                    <InboxOutlined />
                   </div>
 
                   <div>
@@ -539,7 +529,7 @@ export function OverviewPageClient() {
                 {/* Lượt sửa */}
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <History className="h-4 w-4" />
+                    <HistoryOutlined />
                   </div>
 
                   <div>
@@ -556,7 +546,7 @@ export function OverviewPageClient() {
                 {/* Khách hàng */}
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <Users className="h-4 w-4" />
+                    <TeamOutlined />
                   </div>
 
                   <div>

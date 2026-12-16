@@ -2,11 +2,11 @@
 
 import { App } from "antd";
 import dayjs from "dayjs";
-import { DollarSign } from "lucide-react";
 import { useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import { formatCurrencyVND } from "@/lib/format";
 import type { EmployeeItem } from "@/types/employee";
+import { DollarOutlined } from "@ant-design/icons";
 
 export interface SalarySummary {
     base: number; // lương cơ bản
@@ -81,7 +81,7 @@ export function SalaryPayModal({
             title={`Thanh toán lương tháng ${m}/${y}`}
             subtitle={employee?.name}
             submitLabel="Xác nhận thanh toán"
-            submitIcon={<DollarSign className="h-4 w-4" />}
+            submitIcon={<DollarOutlined className="h-4 w-4" />}
             loading={submitting}
             width={440}
             onSubmit={handleSubmit}

@@ -1,7 +1,16 @@
+
 "use client";
 
 import { Input, Form, Modal, message } from "antd";
-import { Mail, Phone, Calendar, MapPin, LogOut, Shield, Edit } from "lucide-react";
+import {
+  MailOutlined,
+  PhoneOutlined,
+  CalendarOutlined,
+  EnvironmentOutlined,
+  LogoutOutlined,
+  SafetyOutlined,
+  EditOutlined,
+} from "@ant-design/icons";
 import { useState, useEffect, type ReactNode } from "react";
 import { useSession, signOut } from "next-auth/react";
 
@@ -37,7 +46,7 @@ const EMPTY_USER: UserProfile = {
   position: "staff",
   totalReceived: 0,
   totalUsed: 0,
-}
+};
 
 // Tên Việt: lấy chữ cái đầu của tên gọi (từ cuối)
 function getInitial(name: string) {
@@ -98,7 +107,7 @@ export default function ProfilePage() {
               {!isEditing && (
                 <AppButton
                   variant="secondary"
-                  icon={<Edit className="h-4 w-4" />}
+                  icon={<EditOutlined className="text-base" />}
                   onClick={() => setIsEditing(true)}
                 >
                   Chỉnh sửa
@@ -118,22 +127,22 @@ export default function ProfilePage() {
             ) : (
               <div className="divide-y divide-gray-100">
                 <InfoRow
-                  icon={<Phone className="h-4 w-4" />}
+                  icon={<PhoneOutlined className="text-base" />}
                   label="Số điện thoại"
                   value={user.phone}
                 />
                 <InfoRow
-                  icon={<Calendar className="h-4 w-4" />}
+                  icon={<CalendarOutlined className="text-base" />}
                   label="Ngày sinh"
                   value={formatDateDDMMYYYY(user.dob)}
                 />
                 <InfoRow
-                  icon={<Mail className="h-4 w-4" />}
+                  icon={<MailOutlined className="text-base" />}
                   label="Tài khoản đăng nhập"
                   value={user.email}
                 />
                 <InfoRow
-                  icon={<MapPin className="h-4 w-4" />}
+                  icon={<EnvironmentOutlined className="text-base" />}
                   label="Địa chỉ"
                   value={user.address}
                 />
@@ -172,7 +181,7 @@ export default function ProfilePage() {
               <div className="space-y-3">
                 <AppButton
                   variant="secondary"
-                  icon={<Shield className="h-4 w-4" />}
+                  icon={<SafetyOutlined className="text-base" />}
                   onClick={() => setIsPasswordOpen(true)}
                   className="w-full"
                 >
@@ -180,7 +189,7 @@ export default function ProfilePage() {
                 </AppButton>
                 <AppButton
                   variant="ghost"
-                  icon={<LogOut className="h-4 w-4" />}
+                  icon={<LogoutOutlined className="text-base" />}
                   onClick={async () => {
                     await signOut({ redirect: false });
                     window.location.href = "/login";
