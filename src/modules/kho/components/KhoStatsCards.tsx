@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, Box, ClipboardList } from "lucide-react";
+import { ArrowDownOutlined, AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import type { MaterialStats } from "@/types/material";
 
 interface KhoStatsCardsProps {
@@ -13,19 +13,19 @@ export function KhoStatsCards({ stats }: KhoStatsCardsProps) {
       key: "total",
       label: "Tổng vật tư",
       value: `${stats.totalMaterials} món`,
-      icon: <Box className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <AppstoreOutlined className="h-5 w-5 text-[#F25C05]" />,
     },
     {
       key: "low",
       label: "Sắp hết",
       value: `${stats.lowStockCount} món`,
-      icon: <ClipboardList className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <UnorderedListOutlined className="h-5 w-5 text-[#F25C05]" />,
     },
     {
       key: "out",
       label: "Hết hàng",
       value: `${stats.outOfStockCount} món`,
-      icon: <ArrowDown className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <ArrowDownOutlined className="h-5 w-5 text-[#F25C05]" />,
     },
   ];
 

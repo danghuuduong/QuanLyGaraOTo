@@ -10,8 +10,12 @@ import {
   Segmented,
   Select,
 } from "antd";
+import {
+  PlusOutlined,
+  SaveOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
-import { Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { FormModal } from "@/components/common/FormModal";
@@ -349,7 +353,7 @@ export function RepairHistoryModal({
       }
       submitLabel={isEdit ? "Lưu thay đổi" : "Tạo Ngay"}
       submitIcon={
-        isEdit ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />
+        isEdit ? <SaveOutlined className="h-4 w-4" /> : <PlusOutlined className="h-4 w-4" />
       }
       loading={submitting}
       width={660}
@@ -540,7 +544,7 @@ export function RepairHistoryModal({
 
                   <AppButton
                     variant="secondary"
-                    icon={<Plus className="h-3.5 w-3.5" />}
+                    icon={<PlusOutlined className="h-3.5 w-3.5" />}
                     onClick={() => add({ qty: 1 })}
                     disabled={submitting}
                     className="!h-8 !px-3 !text-xs"
@@ -600,7 +604,7 @@ export function RepairHistoryModal({
                           disabled={submitting}
                           className="mt-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-gray-400 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <DeleteOutlined className="h-4 w-4" />
                         </button>
                       </div>
                     </div>

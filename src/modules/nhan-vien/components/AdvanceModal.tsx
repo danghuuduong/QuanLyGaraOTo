@@ -1,9 +1,14 @@
 "use client";
 
 import { App, InputNumber, Spin, Table, Tag } from "antd";
+import {
+    CheckOutlined,
+    DollarOutlined,
+    EditOutlined,
+    CloseOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
-import { Check, HandCoins, Pencil, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FormModal } from "@/components/common/FormModal";
 import { formatCurrencyVND } from "@/lib/format";
@@ -203,7 +208,7 @@ export function AdvanceModal({
                                 className="cursor-pointer rounded p-1 text-emerald-600 hover:bg-emerald-50"
                                 title="Lưu"
                             >
-                                <Check className="h-3.5 w-3.5" />
+                                <CheckOutlined className="text-sm" />
                             </button>
                             <button
                                 type="button"
@@ -214,7 +219,7 @@ export function AdvanceModal({
                                 className="cursor-pointer rounded p-1 text-gray-500 hover:bg-gray-100"
                                 title="Huỷ"
                             >
-                                <X className="h-3.5 w-3.5" />
+                                <CloseOutlined className="text-sm" />
                             </button>
                         </div>
                     );
@@ -230,7 +235,7 @@ export function AdvanceModal({
                         className="cursor-pointer rounded p-1 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
                         title="Sửa số tiền"
                     >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <EditOutlined className="text-sm" />
                     </button>
                 ) : null;
             },
@@ -248,7 +253,7 @@ export function AdvanceModal({
                     : undefined
             }
             submitLabel="Xác nhận ứng"
-            submitIcon={<HandCoins className="h-4 w-4" />}
+            submitIcon={<DollarOutlined />}
             loading={submitting}
             onSubmit={handleSubmit}
             onCancel={onClose}

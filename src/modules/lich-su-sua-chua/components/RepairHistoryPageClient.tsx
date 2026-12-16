@@ -1,9 +1,15 @@
 "use client";
 
 import { App, Card, DatePicker, Input, Popconfirm, Segmented, Select, Tooltip } from "antd";
+import {
+  DownloadOutlined,
+  EditOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import type { Dayjs } from "dayjs";
-import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { AppButton } from "@/components/common/AppButton";
@@ -348,63 +354,63 @@ export function RepairHistoryPageClient({
     },
     ...(canViewRevenue
       ? [
-          {
-            title: "Doanh Thu",
-            dataIndex: "paidAmount",
-            key: "paidAmount",
-            width: 140,
-            render: (paidAmount?: number) =>
-              !paidAmount || paidAmount <= 0 ? (
-                <span className="text-gray-400">Chưa thanh toán</span>
-              ) : (
-                <span className="font-medium text-emerald-700">
-                  {formatCurrencyVND(paidAmount)}
-                </span>
-              ),
-          },
-        ]
+        {
+          title: "Doanh Thu",
+          dataIndex: "paidAmount",
+          key: "paidAmount",
+          width: 140,
+          render: (paidAmount?: number) =>
+            !paidAmount || paidAmount <= 0 ? (
+              <span className="text-gray-400">Chưa thanh toán</span>
+            ) : (
+              <span className="font-medium text-emerald-700">
+                {formatCurrencyVND(paidAmount)}
+              </span>
+            ),
+        },
+      ]
       : []),
     ...(canEdit || canDelete
       ? [
-          {
-            title: "Thao tác",
-            key: "actions",
-            width: 88,
-            align: "center" as const,
-            render: (_value: unknown, record: RepairHistoryItem) => (
-              <div
-                className="flex items-center justify-center gap-1"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {canEdit && (
-                  <Tooltip title="Chỉnh sửa">
-                    <button
-                      type="button"
-                      aria-label={`Chỉnh sửa ${record.customerName}`}
-                      onClick={() => openEditModal(record)}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </Tooltip>
-                )}
+        {
+          title: "Thao tác",
+          key: "actions",
+          width: 88,
+          align: "center" as const,
+          render: (_value: unknown, record: RepairHistoryItem) => (
+            <div
+              className="flex items-center justify-center gap-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {canEdit && (
+                <Tooltip title="Chỉnh sửa">
+                  <button
+                    type="button"
+                    aria-label={`Chỉnh sửa ${record.customerName}`}
+                    onClick={() => openEditModal(record)}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEEFE6] hover:text-[#F25C05]"
+                  >
+                    <EditOutlined className="h-3.5 w-3.5" />
+                  </button>
+                </Tooltip>
+              )}
 
-                {canDelete && (
-                  <Tooltip title="Xóa">
-                    <button
-                      type="button"
-                      aria-label={`Xóa ${record.customerName}`}
-                      onClick={() => setDeleteTarget(record)}
-                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </Tooltip>
-                )}
-              </div>
-            ),
-          },
-        ]
+              {canDelete && (
+                <Tooltip title="Xóa">
+                  <button
+                    type="button"
+                    aria-label={`Xóa ${record.customerName}`}
+                    onClick={() => setDeleteTarget(record)}
+                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                  >
+                    <DeleteOutlined className="h-3.5 w-3.5" />
+                  </button>
+                </Tooltip>
+              )}
+            </div>
+          ),
+        },
+      ]
       : []),
   ];
 
@@ -469,7 +475,7 @@ export function RepairHistoryPageClient({
               >
                 <AppButton
                   variant="danger"
-                  icon={<Trash2 className="h-4 w-4" />}
+                  icon={<DeleteOutlined className="h-4 w-4" />}
                   loading={bulkDeleting}
                 >
                   Xoá đã chọn ({selectedRowKeys.length})
@@ -478,7 +484,7 @@ export function RepairHistoryPageClient({
             )}
 
             <AppButton
-              icon={<Download className="h-4 w-4" />}
+              icon={<DownloadOutlined className="h-4 w-4" />}
               className=" !bg-green-500 !text-white"
               onClick={() => setExportOpen(true)}
             >
@@ -487,7 +493,7 @@ export function RepairHistoryPageClient({
 
             <AppButton
               variant="primary"
-              icon={<Plus className="h-4 w-4" />}
+              icon={<PlusOutlined className="h-4 w-4" />}
               onClick={openCreateModal}
             >
               Tạo sửa xe
@@ -502,7 +508,7 @@ export function RepairHistoryPageClient({
               onChange={(e) => handleSearchInput(e.target.value)}
               placeholder="Nhập khách, Biển số, Công ty,.."
               allowClear
-              prefix={<Search className="mr-1 h-4 w-4 text-gray-400" />}
+              prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
               className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
             />
           </div>
@@ -573,9 +579,9 @@ export function RepairHistoryPageClient({
             rowSelection={
               canDelete
                 ? {
-                    selectedRowKeys,
-                    onChange: (keys) => setSelectedRowKeys(keys),
-                  }
+                  selectedRowKeys,
+                  onChange: (keys) => setSelectedRowKeys(keys),
+                }
                 : undefined
             }
             onRow={(record) => ({

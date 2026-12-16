@@ -1,6 +1,11 @@
 "use client";
 
-import { Box, Car, History, Wallet } from "lucide-react";
+import {
+  WalletOutlined,
+  HistoryOutlined,
+  CarOutlined,
+  AppstoreOutlined,
+} from "@ant-design/icons";
 import { formatCurrencyVND } from "@/lib/format";
 import type { RepairHistoryStats } from "@/types/repair-history";
 
@@ -16,39 +21,38 @@ export function RepairStatsCards({
   const cards = [
     ...(canViewRevenue
       ? [
-          {
-            key: "revenue",
-            label: "Doanh thu",
-            value: formatCurrencyVND(stats.totalRevenue ?? 0),
-            icon: <Wallet className="h-5 w-5 text-emerald-600" strokeWidth={1.8} />,
-          },
-        ]
+        {
+          key: "revenue",
+          label: "Doanh thu",
+          value: formatCurrencyVND(stats.totalRevenue ?? 0),
+          icon: <WalletOutlined className="text-xl text-emerald-600" />,
+        },
+      ]
       : []),
     {
       key: "total",
       label: "Tổng lượt sửa",
       value: `${stats.totalCount} lượt`,
-      icon: <History className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <HistoryOutlined className="text-xl text-[#F25C05]" />,
     },
     {
       key: "doing",
       label: "Xe đang sửa",
       value: `${stats.doingCount} xe`,
-      icon: <Car className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <CarOutlined className="text-xl text-[#F25C05]" />,
     },
     {
       key: "parts",
       label: "Đồ đã thay",
       value: `${stats.totalPartsUsed} món`,
-      icon: <Box className="h-5 w-5 text-[#F25C05]" strokeWidth={1.8} />,
+      icon: <AppstoreOutlined className="text-xl text-[#F25C05]" />,
     },
   ];
 
   return (
     <div
-      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
-        canViewRevenue ? "lg:grid-cols-4" : "lg:grid-cols-3"
-      }`}
+      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${canViewRevenue ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
     >
       {cards.map((card) => (
         <div
