@@ -101,7 +101,7 @@ export const authOptions: NextAuthOptions = {
 
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.role = (token.role as "admin" | "staff") ?? "staff";
+        session.user.role = (token.role as "admin" | "staff" | "moderator") ?? "staff";
         session.user.roleLabel = (token.roleLabel as string) ?? "Nhân viên";
         (session.user as { permissions?: string[] }).permissions =
           (token.permissions as string[]) ?? [];

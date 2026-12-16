@@ -4,7 +4,7 @@ import "next-auth/jwt";
 declare module "next-auth" {
   interface User {
     id: string;
-    role: "admin" | "staff";
+    role: "admin" | "staff" | "moderator";
     roleLabel: string;
     remember?: boolean;
   }
@@ -14,7 +14,7 @@ declare module "next-auth" {
       id: string;
       name?: string | null;
       email?: string | null;
-      role: "admin" | "staff";
+      role: "admin" | "staff" | "moderator";
       roleLabel: string;
     };
   }
@@ -23,7 +23,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
-    role?: "admin" | "staff";
+    role?: "admin" | "staff" | "moderator";
     roleLabel?: string;
     remember?: boolean;
     expiresAt?: number;
