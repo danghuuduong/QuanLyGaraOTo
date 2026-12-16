@@ -551,7 +551,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
     {
       title: "Thao tác",
       key: "actions",
-      width: 195,
+      width: 198,
       align: "center",
       render: (_value, record) => {
         const isAdminRow = record.position === "admin";
