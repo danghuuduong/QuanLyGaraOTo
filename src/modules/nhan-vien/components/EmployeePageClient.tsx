@@ -425,9 +425,11 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
           return (
             <div className="flex h-full min-h-7 w-full items-center justify-center">
               <span
-                className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold leading-none ${isLeave
-                  ? "text-red-500 text-[17px]"
-                  : "text-transparent"
+                className={`flex h-6 w-6 items-center justify-center rounded text-xs font-bold leading-none ${isSaving
+                  ? "text-blue-500"
+                  : isLeave
+                    ? "text-red-500 text-[17px]"
+                    : "text-transparent"
                   } ${locked ? "cursor-not-allowed" : ""}`}
                 title={
                   locked
