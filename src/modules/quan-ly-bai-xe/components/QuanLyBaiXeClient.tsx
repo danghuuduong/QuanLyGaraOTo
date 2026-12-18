@@ -365,11 +365,20 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
       key: "days",
       align: "right",
       render: (_, record) => {
-        const days =
-          record.status === "đã lấy" && record.finalDays !== undefined
-            ? record.finalDays
-            : calcDays(record.checkInAt, nowIso);
-        return `${days} ngày`;
+        const endIso =
+          record.status === "đã lấy" && record.checkOutAt
+            ? record.checkOutAt
+            : nowIso;
+        const totalHours = Math.floor(
+          Math.max(
+            0,
+            (new Date(endIso).getTime() - new Date(record.checkInAt).getTime()) /
+              (1000 * 60 * 60)
+          )
+        );
+        const days = Math.floor(totalHours / 24);
+        const hours = totalHours % 24;
+        return `${days} Ngày, ${hours} Tiếng`;
       },
     },
     {
@@ -388,7 +397,7 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
             (1000 * 60 * 60)
           )
         );
-        return `${hours}h`;
+        return `${hours}H`;
       },
     },
     {
