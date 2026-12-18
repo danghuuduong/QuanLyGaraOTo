@@ -32,7 +32,7 @@ export function calcParkingDays(startIso: string | Date, endIso: string | Date):
   const startMs = new Date(startIso).getTime();
   const endMs = new Date(endIso).getTime();
   const hours = Math.max(0, (endMs - startMs) / (1000 * 60 * 60));
-  return Math.round((hours / 24) * 10) / 10;
+  return Math.max(1, Math.floor(hours / 24));
 }
 
 export async function queryParkingRecords(params: {

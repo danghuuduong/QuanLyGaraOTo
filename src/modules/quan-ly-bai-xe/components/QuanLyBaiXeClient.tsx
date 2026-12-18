@@ -60,7 +60,7 @@ function calcDays(startIso: string, endIso: string): number {
   const startMs = new Date(startIso).getTime();
   const endMs = new Date(endIso).getTime();
   const hours = Math.max(0, (endMs - startMs) / (1000 * 60 * 60));
-  return Math.round((hours / 24) * 10) / 10;
+  return Math.max(1, Math.floor(hours / 24));
 }
 
 function formatCurrency(amount: number): string {
@@ -373,7 +373,7 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
           Math.max(
             0,
             (new Date(endIso).getTime() - new Date(record.checkInAt).getTime()) /
-              (1000 * 60 * 60)
+            (1000 * 60 * 60)
           )
         );
         const days = Math.floor(totalHours / 24);
