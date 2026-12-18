@@ -74,8 +74,8 @@ export function RepairHistoryPageClient({
     effectiveSearch: "",
     company: "",
     staff: "",
-    fromDate: "",
-    toDate: "",
+    fromDate: null as Dayjs | null,
+    toDate: null as Dayjs | null,
   });
 
   const effectiveSearch = (localSearch || headerSearch).trim();
