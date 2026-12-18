@@ -2,7 +2,6 @@ import { connectDB } from "@/lib/db";
 import { ParkingRecord, type ParkingStatus } from "@/models/ParkingRecord";
 
 export interface ParkingRecordItem {
-  charAt(arg0: number): unknown;
   id: string;
   senderName: string;
   licensePlate: string;

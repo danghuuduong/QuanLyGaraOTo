@@ -83,6 +83,8 @@ export function RepairHistoryModal({
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [companyOptions, setCompanyOptions] =
     useState<string[]>(companySuggestions);
+  const [plateOpen, setPlateOpen] = useState(false);
+  const [companyOpen, setCompanyOpen] = useState(false);
   const [customerTab, setCustomerTab] = useState<CustomerTab>("new");
   const [companyChoice, setCompanyChoice] = useState<CompanyChoice>("create");
 
@@ -217,25 +219,6 @@ export function RepairHistoryModal({
       const values = await form.validateFields();
       setSubmitting(true);
 
-      if (isNew) {
-        const res = await fetch("/api/customers", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: values.customerName.trim(),
-            plate: values.plate.trim(),
-            companyName: values.companyName?.trim() ?? "",
-          }),
-        });
-        if (!res.ok) {
-          const err = (await res.json().catch(() => ({}))) as {
-            message?: string;
-          };
-          message.error(err.message || "Không thể lưu khách hàng mới.");
-          return;
-        }
-      }
-
       const cleanedParts = (values.parts ?? [])
         .filter((p) => p?.materialId && Number(p.qty ?? 0) > 0)
         .map((p) => ({
@@ -248,13 +231,33 @@ export function RepairHistoryModal({
         : "/api/repair-history";
       const method = isEdit ? "PUT" : "POST";
 
+      const plateTrimmed = values.plate.trim().toUpperCase();
+      const companyTrimmed = values.companyName?.trim() ?? "";
+
+      if (!isEdit) {
+        const existsPlate = customers.some(
+          (c) => c.plate.trim().toUpperCase() === plateTrimmed
+        );
+        if (!existsPlate) {
+          await fetch("/api/customers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: plateTrimmed,
+              plate: plateTrimmed,
+              companyName: companyTrimmed,
+            }),
+          }).catch(() => null);
+        }
+      }
+
       const response = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerName: values.customerName.trim(),
-          companyName: values.companyName?.trim() ?? "",
-          plate: values.plate.trim(),
+          customerName: plateTrimmed,
+          companyName: companyTrimmed,
+          plate: plateTrimmed,
           staffNames: (values.staffNames ?? [])
             .map((s) => s.trim())
             .filter(Boolean),
@@ -367,61 +370,7 @@ export function RepairHistoryModal({
         disabled={submitting}
         autoComplete="off"
       >
-        {!isEdit && (
-          <div className="mb-4">
-            <Segmented
-              block
-              value={customerTab}
-              onChange={(val) => handleTabChange(val as CustomerTab)}
-              options={[
-                { label: "Khách hàng mới", value: "new" },
-                { label: "Khách cũ", value: "old" },
-              ]}
-            />
-          </div>
-        )}
-
-        {isOld && (
-          <Form.Item name="customerName" hidden>
-            <Input />
-          </Form.Item>
-        )}
-
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          {isOld ? (
-            <Form.Item
-              name="customerId"
-              label={customerLabel}
-              rules={[{ required: true, message: "Vui lòng chọn khách hàng" }]}
-              className="!mb-4"
-            >
-              <Select
-                showSearch
-                allowClear
-                placeholder="Chọn khách hàng (gõ tên hoặc biển số)"
-                optionFilterProp="label"
-                options={customerSelectOptions}
-                onChange={(val) => handleCustomerChange(val)}
-                notFoundContent="Chưa có khách nào, qua tab Khách hàng mới"
-              />
-            </Form.Item>
-          ) : (
-            <Form.Item
-              name="customerName"
-              label={customerLabel}
-              rules={[
-                { required: true, message: "Vui lòng nhập tên khách hàng" },
-                { whitespace: true, message: "Tên khách hàng không hợp lệ" },
-              ]}
-              className="!mb-4"
-            >
-              <Input
-                placeholder="VD: Nguyễn Văn Phương"
-                disabled={isEdit}
-              />
-            </Form.Item>
-          )}
-
           <Form.Item
             name="plate"
             label={
@@ -435,63 +384,85 @@ export function RepairHistoryModal({
             ]}
             className="!mb-4"
           >
-            <Input
-              placeholder="VD: 43A-12345"
-              disabled={isOld || isEdit}
-            />
-          </Form.Item>
-        </div>
-
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          <Form.Item name="companyName" label={companyLabel} className="!mb-4">
-            {isEdit ? (
-              <Input disabled placeholder="Công ty" />
-            ) : isOld ? (
-              <Input placeholder="Tự điền theo khách" disabled />
-            ) : isNew && companyChoice === "existing" ? (
-              <Select
-                allowClear
-                showSearch
-                placeholder="Chọn công ty (không bắt buộc)"
-                options={companyOptions.map((c) => ({ value: c, label: c }))}
-              />
-            ) : isNew ? (
-              <Input
-                placeholder="Nhập tên công ty mới"
-                maxLength={120}
-                autoComplete="off"
-              />
-            ) : (
-              <AutoComplete
-                allowClear
-                placeholder="VD: Công ty A (không bắt buộc)"
-                options={companyOptions.map((c) => ({ value: c }))}
-                filterOption={(input, option) =>
-                  String(option?.value ?? "")
-                    .toLowerCase()
-                    .includes(input.toLowerCase())
+            <AutoComplete
+              allowClear
+              disabled={isEdit}
+              autoComplete="off"
+              open={plateOpen}
+              onFocus={() => setPlateOpen(true)}
+              onBlur={() => setPlateOpen(false)}
+              onChange={() => setPlateOpen(true)}
+              getPopupContainer={(trigger) => trigger.parentElement || document.body}
+              placeholder="Chọn hoặc nhập mới (VD: 43A-12345)"
+              options={customers.map((c) => ({
+                value: c.plate,
+                label: c.companyName
+                  ? `${c.plate} · ${c.companyName}`
+                  : c.plate,
+              }))}
+              filterOption={(input, option) =>
+                String(option?.value ?? "")
+                  .toLowerCase()
+                  .includes(input.toLowerCase())
+              }
+              onSelect={(val) => {
+                setPlateOpen(false);
+                const matched = customers.find(
+                  (c) => c.plate.toLowerCase() === String(val).toLowerCase()
+                );
+                if (matched?.companyName) {
+                  form.setFieldValue("companyName", matched.companyName);
                 }
-              />
-            )}
+              }}
+            />
           </Form.Item>
 
           <Form.Item
-            name="repairedAt"
+            name="companyName"
             label={
               <span className="text-[13px] font-medium text-gray-800">
-                Ngày sửa
+                Công ty
               </span>
             }
-            rules={[{ required: true, message: "Vui lòng chọn ngày sửa" }]}
             className="!mb-4"
           >
-            <DatePicker
-              format="DD/MM/YYYY"
-              placeholder="dd/mm/yyyy"
-              className="!w-full"
+            <AutoComplete
+              allowClear
+              disabled={isEdit}
+              autoComplete="off"
+              open={companyOpen}
+              onFocus={() => setCompanyOpen(true)}
+              onBlur={() => setCompanyOpen(false)}
+              onChange={() => setCompanyOpen(true)}
+              onSelect={() => setCompanyOpen(false)}
+              getPopupContainer={(trigger) => trigger.parentElement || document.body}
+              placeholder="Chọn hoặc nhập mới (không bắt buộc)"
+              options={companyOptions.map((c) => ({ value: c }))}
+              filterOption={(input, option) =>
+                String(option?.value ?? "")
+                  .toLowerCase()
+                  .includes(input.toLowerCase())
+              }
             />
           </Form.Item>
         </div>
+
+        <Form.Item
+          name="repairedAt"
+          label={
+            <span className="text-[13px] font-medium text-gray-800">
+              Ngày sửa
+            </span>
+          }
+          rules={[{ required: true, message: "Vui lòng chọn ngày sửa" }]}
+          className="!mb-4"
+        >
+          <DatePicker
+            format="DD/MM/YYYY"
+            placeholder="dd/mm/yyyy"
+            className="!w-full"
+          />
+        </Form.Item>
 
         <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <Form.Item

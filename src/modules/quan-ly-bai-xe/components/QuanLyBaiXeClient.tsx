@@ -94,6 +94,8 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ParkingRecordItem | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const isFirstRender = useRef(true);
 
@@ -280,6 +282,32 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async (ids: string[]) => {
+    try {
+      setBulkDeleting(true);
+      const res = await fetch("/api/parking", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        message?: string;
+      };
+      if (!res.ok) {
+        throw new Error(payload.message ?? "Không thể xoá danh sách xe.");
+      }
+      message.success(payload.message ?? `Đã xoá ${ids.length} xe.`);
+      setSelectedRowKeys([]);
+      await reloadCurrent();
+    } catch (err) {
+      message.error(
+        err instanceof Error ? err.message : "Không thể xoá danh sách xe."
+      );
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -490,7 +518,26 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
           />
         </div>
 
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedRowKeys.length > 0 && (
+            <Popconfirm
+              title={`Xoá ${selectedRowKeys.length} xe đã chọn?`}
+              description="Hành động này không thể hoàn tác."
+              okText="Xoá"
+              okType="danger"
+              cancelText="Huỷ"
+              onConfirm={() => void handleBulkDelete(selectedRowKeys.map(String))}
+            >
+              <AppButton
+                variant="danger"
+                icon={<DeleteOutlined />}
+                loading={bulkDeleting}
+              >
+                Xoá đã chọn ({selectedRowKeys.length})
+              </AppButton>
+            </Popconfirm>
+          )}
+
           <AppButton
             icon={<DownloadOutlined />}
             className="!bg-green-500 !text-white"
@@ -506,7 +553,6 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
               setEditingItem(null);
               setModalOpen(true);
             }}
-            className="ml-2"
           >
             Thêm xe
           </AppButton>
@@ -540,6 +586,10 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
         onPageChange={(nextPage, nextPageSize) => {
           setPage(nextPage);
           setPageSize(nextPageSize);
+        }}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys),
         }}
       />
 

@@ -310,21 +310,21 @@ export function CustomerPageClient({
   };
 
   const columns: ColumnsType<CustomerItem> = [
-    {
-      title: "Khách hàng",
-      dataIndex: "name",
-      key: "name",
-      width: 220,
-      render: (name: string) => {
-        return (
-          <div className="flex items-center gap-2.5">
-            <span className="font-semibold text-gray-900">
-              {name}
-            </span>
-          </div>
-        );
-      },
-    },
+    // {
+    //   title: "Khách hàng",
+    //   dataIndex: "name",
+    //   key: "name",
+    //   width: 220,
+    //   render: (name: string) => {
+    //     return (
+    //       <div className="flex items-center gap-2.5">
+    //         <span className="font-semibold text-gray-900">
+    //           {name}
+    //         </span>
+    //       </div>
+    //     );
+    //   },
+    // },
     {
       title: "Biển số",
       dataIndex: "plate",
@@ -667,7 +667,7 @@ export function CustomerPageClient({
                   onChange={(e) =>
                     handleSearchInput(e.target.value)
                   }
-                  placeholder="Tìm tên, biển số, công ty..."
+                  placeholder="Tìm biển số, công ty..."
                   allowClear
                   prefix={
                     <SearchOutlined className="mr-1 text-gray-400" />

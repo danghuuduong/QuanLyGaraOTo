@@ -63,7 +63,11 @@ export async function GET(request: Request) {
     const filter: Record<string, unknown> = {};
 
     if (type !== "all") filter.type = type;
-    if (source) filter.source = source;
+    if (session.user.role !== "admin") {
+      filter.source = "other";
+    } else if (source) {
+      filter.source = source;
+    }
     if (search) {
       const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
       filter.$or = [{ note: regex }, { sourceId: regex }];
