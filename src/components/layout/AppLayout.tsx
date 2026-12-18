@@ -1,6 +1,6 @@
 "use client";
 
-import { Drawer, Tooltip } from "antd";
+import { Card, Drawer, Tooltip } from "antd";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { AppHeader } from "./AppHeader";
@@ -79,7 +79,11 @@ export function AppLayout({ children }: AppLayoutProps) {
             searchValue={headerSearch}
             onSearchChange={setHeaderSearch}
           />
-          <main className="flex-1 p-2 lg:p-4">{children}</main>
+          <main className="flex-1 p-2 lg:p-4">
+            <Card className="shadow-lg">
+              {children}
+            </Card>
+          </main>
         </div>
       </div>
     </HeaderSearchContext.Provider>

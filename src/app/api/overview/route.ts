@@ -66,6 +66,7 @@ export async function GET(request: Request) {
 
     // Current period
     let repairRevenue = 0;
+    let parkingRevenue = 0;
     let repairCount = 0;
     let salaryExpense = 0;
     let advanceExpense = 0;
@@ -74,9 +75,13 @@ export async function GET(request: Request) {
     for (const tx of transactions) {
       if (!inRange(new Date(tx.date), startDate, endDate)) continue;
       if (tx.type === "thu") {
-        repairRevenue += tx.amount ?? 0;
-        if (tx.source === "repair") {
-          repairCount += 1;
+        if (tx.source === "parking") {
+          parkingRevenue += tx.amount ?? 0;
+        } else {
+          repairRevenue += tx.amount ?? 0;
+          if (tx.source === "repair") {
+            repairCount += 1;
+          }
         }
       } else if (tx.type === "chi") {
         if (tx.source === "salary") {
@@ -89,7 +94,7 @@ export async function GET(request: Request) {
       }
     }
 
-    const totalRevenue = repairRevenue;
+    const totalRevenue = repairRevenue + parkingRevenue;
     const totalExpense = salaryExpense + advanceExpense + stockExpense;
     const profit = totalRevenue - totalExpense;
 
@@ -192,6 +197,7 @@ export async function GET(request: Request) {
         period === "all" ? null : calcPercentChange(profit, prevProfit),
       revenueBySource: [
         { label: "Sửa chữa", amount: repairRevenue },
+        { label: "Quản lý gửi xe", amount: parkingRevenue },
         { label: "Xe nhà (container, tài xế)", amount: 0 },
         { label: "Mua bán xe", amount: 0 },
       ],

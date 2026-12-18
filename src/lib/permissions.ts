@@ -14,6 +14,7 @@ export const PERMISSION_MODULES: PermissionModuleConfig[] = [
   { key: "lich-su-sua-chua", label: "Nhật ký sửa xe", actions: ["view", "create", "edit", "delete"] },
   { key: "khach-hang", label: "Khách hàng & Cty", actions: ["view", "create", "edit", "delete"] },
   { key: "kho", label: "Kho", actions: ["view", "create", "edit", "delete"] },
+  { key: "quan-ly-bai-xe", label: "Quản lý gửi xe", actions: ["view", "create", "edit", "delete"] },
   { key: "nhan-vien", label: "Nhân viên", actions: ["view", "create", "edit", "delete"] },
 ];
 
@@ -56,7 +57,7 @@ export const ROLE_BLOCKED_API_PREFIXES: Record<UserRole, string[]> = {
  */
 export const ROLE_PERMISSIONS: Record<UserRole, AppPermission[] | ["*"]> = {
   admin: ["*"],
-  moderator: ["*"],
+  moderator: [],
   staff: ["repair:create"],
 };
 
@@ -73,7 +74,7 @@ export function isNavKeyHidden(
 ): boolean {
   const normalized = normalizeRole(role);
   if (normalized === "admin") return false;
-  if (Array.isArray(userPermissions) && userPermissions.length > 0) {
+  if (Array.isArray(userPermissions)) {
     return !userPermissions.includes(`${navKey}:view`);
   }
   return ROLE_HIDDEN_NAV_KEYS[normalized].includes(navKey);

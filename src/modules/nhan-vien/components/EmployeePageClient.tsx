@@ -601,15 +601,30 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
             )}
 
             {canDelete && (
-              <Tooltip title={record.position === "quan_ly" ? "" : "Xóa"}>
+              <Tooltip
+                title={
+                  record.position === "quan_ly" && session?.user?.role !== "admin"
+                    ? ""
+                    : "Xóa"
+                }
+              >
                 <button
                   type="button"
                   aria-label={`Xóa ${record.name}`}
-                  aria-hidden={record.position === "quan_ly"}
-                  tabIndex={record.position === "quan_ly" ? -1 : 0}
+                  aria-hidden={
+                    record.position === "quan_ly" && session?.user?.role !== "admin"
+                  }
+                  tabIndex={
+                    record.position === "quan_ly" && session?.user?.role !== "admin"
+                      ? -1
+                      : 0
+                  }
                   onClick={() => setDeleteTarget(record)}
-                  className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${record.position === "quan_ly" ? "invisible" : ""
-                    }`}
+                  className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-gray-500 transition-colors hover:bg-[#FEE2E2] hover:text-[#B91C1C] ${
+                    record.position === "quan_ly" && session?.user?.role !== "admin"
+                      ? "invisible"
+                      : ""
+                  }`}
                 >
                   <DeleteOutlined className="h-3.5 w-3.5" />
                 </button>
@@ -622,44 +637,43 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   ];
 
   return (
-    <Card className="shadow-lg">
-      <div className="space-y-4">
-        <EmployeeStatsCards stats={data.stats} />
+    <div className="space-y-4">
+      <EmployeeStatsCards stats={data.stats} />
 
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-64">
-              <Input
-                value={localSearch}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                placeholder="Tìm tên, SĐT, tài khoản..."
-                allowClear
-                prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
-                className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
-              />
-            </div>
-
-            <Select
-              value={month}
-              onChange={(val) => {
-                setMonth(val);
-                setPage(1);
-              }}
-              options={monthOptions}
-              className="w-full sm:!w-32"
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="w-full sm:w-64">
+            <Input
+              value={localSearch}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              placeholder="Tìm tên, SĐT, tài khoản..."
+              allowClear
+              prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
+              className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
             />
+          </div>
 
-            <Select
-              value={year}
-              onChange={(val) => {
-                setYear(val);
-                setPage(1);
-              }}
-              options={yearOptions}
-              className="w-full sm:!w-32"
-            />
+          <Select
+            value={month}
+            onChange={(val) => {
+              setMonth(val);
+              setPage(1);
+            }}
+            options={monthOptions}
+            className="w-full sm:!w-32"
+          />
 
-            {/* <Select
+          <Select
+            value={year}
+            onChange={(val) => {
+              setYear(val);
+              setPage(1);
+            }}
+            options={yearOptions}
+            className="w-full sm:!w-32"
+          />
+
+          {/* <Select
               value={positionFilter}
               onChange={(val) => {
                 setPositionFilter(val ?? "all");
@@ -674,87 +688,86 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
                 })),
               ]}
             /> */}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <AppButton
-              icon={<DownloadOutlined className="h-4 w-4" />}
-              className="!bg-green-500 !text-white"
-            >
-              Xuất file
-            </AppButton>
-
-            {canCreate && (
-              <AppButton
-                variant="primary"
-                icon={<PlusOutlined className="h-4 w-4" />}
-                onClick={openCreateModal}
-                className="!h-[38px] !px-4"
-              >
-                Tạo nhân viên
-              </AppButton>
-            )}
-          </div>
         </div>
 
-        {/* LƯU Ý: DataTable cần forward prop `scroll` xuống antd Table */}
-        <DataTable<EmployeeRow>
-          bordered
-          rowKey="id"
-          columns={columns}
-          dataSource={data.items as EmployeeRow[]}
-          loading={loading}
-          page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
-          onPageChange={handlePageChange}
-          scroll={{ x: "max-content" }}
-        />
+        <div className="flex items-center gap-2">
+          <AppButton
+            icon={<DownloadOutlined className="h-4 w-4" />}
+            className="!bg-green-500 !text-white"
+          >
+            Xuất file
+          </AppButton>
 
-        <EmployeeModal
-          open={modalOpen}
-          editingItem={editingItem}
-          onClose={() => setModalOpen(false)}
-          onSuccess={handleModalSuccess}
-        />
-
-        <SalaryPayModal
-          open={Boolean(payTarget)}
-          employee={payTarget}
-          month={selectedMonth}
-          summary={payTarget ? calcSummary(payTarget) : null}
-          onClose={() => setPayTarget(null)}
-          onSuccess={() => void reload()}
-        />
-
-        <AdvanceModal
-          open={Boolean(advanceTarget)}
-          employee={advanceTarget}
-          onClose={() => setAdvanceTarget(null)}
-          onSuccess={() => void reload()}
-        />
-
-        <ConfirmModal
-          open={Boolean(deleteTarget)}
-          title="Xác nhận xóa nhân viên"
-          description={
-            deleteTarget ? (
-              <span>
-                Bạn có chắc chắn muốn xóa nhân viên{" "}
-                <strong className="text-gray-900">
-                  {deleteTarget.name}
-                </strong>{" "}
-                ({deleteTarget.phone})? Tài khoản đăng nhập của nhân viên này
-                cũng sẽ bị xóa.
-              </span>
-            ) : null
-          }
-          confirmLabel="Xóa"
-          loading={deleting}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
+          {canCreate && (
+            <AppButton
+              variant="primary"
+              icon={<PlusOutlined className="h-4 w-4" />}
+              onClick={openCreateModal}
+              className="!h-[38px] !px-4"
+            >
+              Tạo nhân viên
+            </AppButton>
+          )}
+        </div>
       </div>
-    </Card>
+
+      {/* LƯU Ý: DataTable cần forward prop `scroll` xuống antd Table */}
+      <DataTable<EmployeeRow>
+        bordered
+        rowKey="id"
+        columns={columns}
+        dataSource={data.items as EmployeeRow[]}
+        loading={loading}
+        page={data.page}
+        pageSize={data.pageSize}
+        total={data.total}
+        onPageChange={handlePageChange}
+        scroll={{ x: "max-content" }}
+      />
+
+      <EmployeeModal
+        open={modalOpen}
+        editingItem={editingItem}
+        onClose={() => setModalOpen(false)}
+        onSuccess={handleModalSuccess}
+      />
+
+      <SalaryPayModal
+        open={Boolean(payTarget)}
+        employee={payTarget}
+        month={selectedMonth}
+        summary={payTarget ? calcSummary(payTarget) : null}
+        onClose={() => setPayTarget(null)}
+        onSuccess={() => void reload()}
+      />
+
+      <AdvanceModal
+        open={Boolean(advanceTarget)}
+        employee={advanceTarget}
+        onClose={() => setAdvanceTarget(null)}
+        onSuccess={() => void reload()}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa nhân viên"
+        description={
+          deleteTarget ? (
+            <span>
+              Bạn có chắc chắn muốn xóa nhân viên{" "}
+              <strong className="text-gray-900">
+                {deleteTarget.name}
+              </strong>{" "}
+              ({deleteTarget.phone})? Tài khoản đăng nhập của nhân viên này
+              cũng sẽ bị xóa.
+            </span>
+          ) : null
+        }
+        confirmLabel="Xóa"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
   );
 }

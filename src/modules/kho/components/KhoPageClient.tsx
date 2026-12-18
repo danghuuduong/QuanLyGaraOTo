@@ -820,192 +820,190 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   ];
 
   return (
-    <Card className="shadow-lg">
-      <div className="space-y-4">
-        <KhoStatsCards stats={data.stats} />
+    <div className="space-y-4">
+      <KhoStatsCards stats={data.stats} />
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="overflow-x-auto">
-            <Segmented
-              value={activeTab}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="overflow-x-auto">
+          <Segmented
+            value={activeTab}
+            onChange={(val) => {
+              setActiveTab(val as KhoActiveTab);
+              setPage(1);
+            }}
+            options={[
+              { label: "Kho vật tư", value: "materials" },
+              { label: "Lịch sử nhập kho", value: "import_history" },
+              { label: "Lịch sử xuất kho", value: "export_history" },
+            ]}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          {activeTab === "materials" && (
+            <Select
+              value={statusFilter}
               onChange={(val) => {
-                setActiveTab(val as KhoActiveTab);
+                setStatusFilter(val as KhoTab);
                 setPage(1);
               }}
+              className="w-full sm:!w-44"
               options={[
-                { label: "Kho vật tư", value: "materials" },
-                { label: "Lịch sử nhập kho", value: "import_history" },
-                { label: "Lịch sử xuất kho", value: "export_history" },
+                { label: "Tất cả trạng thái", value: "all" },
+                { label: "Tồn kho", value: "in_stock" },
+                { label: "Sắp hết", value: "low_stock" },
+                { label: "Hết hàng", value: "out_of_stock" },
               ]}
+            />
+          )}
+
+          <div className="w-full sm:w-64">
+            <Input
+              value={localSearch}
+              onChange={(e) => handleSearchInput(e.target.value)}
+              placeholder="Tìm vật tư..."
+              allowClear
+              prefix={<SearchOutlined className="mr-1 text-gray-400" />}
+              className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
             />
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            {activeTab === "materials" && (
-              <Select
-                value={statusFilter}
-                onChange={(val) => {
-                  setStatusFilter(val as KhoTab);
-                  setPage(1);
-                }}
-                className="w-full sm:!w-44"
-                options={[
-                  { label: "Tất cả trạng thái", value: "all" },
-                  { label: "Tồn kho", value: "in_stock" },
-                  { label: "Sắp hết", value: "low_stock" },
-                  { label: "Hết hàng", value: "out_of_stock" },
-                ]}
-              />
-            )}
-
-            <div className="w-full sm:w-64">
-              <Input
-                value={localSearch}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                placeholder="Tìm vật tư..."
-                allowClear
-                prefix={<SearchOutlined className="mr-1 text-gray-400" />}
-                className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
-              />
-            </div>
-
-            {canDelete && selectedCount > 0 && (
-              <AppButton
-                variant="danger"
-                icon={<DeleteOutlined />}
-                loading={bulkDeleting}
-                onClick={handleBulkDelete}
-                className="!h-[38px] !px-4"
-              >
-                Xoá đã chọn ({selectedCount})
-              </AppButton>
-            )}
-
+          {canDelete && selectedCount > 0 && (
             <AppButton
-              icon={<DownloadOutlined />}
-              className="!h-[38px] !bg-green-500 !px-4 !text-white"
-              onClick={() => setExportOpen(true)}
+              variant="danger"
+              icon={<DeleteOutlined />}
+              loading={bulkDeleting}
+              onClick={handleBulkDelete}
+              className="!h-[38px] !px-4"
             >
-              Xuất file
+              Xoá đã chọn ({selectedCount})
             </AppButton>
+          )}
 
-            {canCreate && (
-              <AppButton
-                variant="primary"
-                icon={<PlusOutlined />}
-                onClick={openCreateModal}
-                className="!h-[38px] !px-4"
-              >
-                Nhập kho
-              </AppButton>
-            )}
-          </div>
+          <AppButton
+            icon={<DownloadOutlined />}
+            className="!h-[38px] !bg-green-500 !px-4 !text-white"
+            onClick={() => setExportOpen(true)}
+          >
+            Xuất file
+          </AppButton>
+
+          {canCreate && (
+            <AppButton
+              variant="primary"
+              icon={<PlusOutlined />}
+              onClick={openCreateModal}
+              className="!h-[38px] !px-4"
+            >
+              Nhập kho
+            </AppButton>
+          )}
         </div>
-
-        {activeTab === "export_history" ? (
-          <DataTable<StockExportHistoryItem>
-            rowKey="id"
-            columns={exportColumns}
-            dataSource={exportData.items}
-            loading={exportLoading}
-            page={exportData.page}
-            pageSize={exportData.pageSize}
-            total={exportData.total}
-            onPageChange={handlePageChange}
-            rowSelection={
-              canDelete
-                ? {
-                  selectedRowKeys: selectedExportKeys,
-                  onChange: (keys) => setSelectedExportKeys(keys),
-                }
-                : undefined
-            }
-          />
-        ) : activeTab === "import_history" ? (
-          <DataTable<StockImportHistoryItem>
-            rowKey="id"
-            columns={importColumns}
-            dataSource={importData.items}
-            loading={importLoading}
-            page={importData.page}
-            pageSize={importData.pageSize}
-            total={importData.total}
-            onPageChange={handlePageChange}
-            rowSelection={
-              canDelete
-                ? {
-                  selectedRowKeys: selectedImportKeys,
-                  onChange: (keys) => setSelectedImportKeys(keys),
-                }
-                : undefined
-            }
-          />
-        ) : (
-          <DataTable<MaterialItem>
-            rowKey="id"
-            columns={columns}
-            dataSource={data.items}
-            loading={loading}
-            page={data.page}
-            pageSize={data.pageSize}
-            total={data.total}
-            onPageChange={handlePageChange}
-            rowSelection={
-              canDelete
-                ? {
-                  selectedRowKeys: selectedMaterialKeys,
-                  onChange: (keys) => setSelectedMaterialKeys(keys),
-                }
-                : undefined
-            }
-          />
-        )}
-
-        <ImportStockModal
-          open={modalOpen}
-          mode={modalMode}
-          targetItem={targetItem}
-          onClose={() => setModalOpen(false)}
-          onSuccess={handleModalSuccess}
-        />
-
-        <ConfirmModal
-          open={Boolean(deleteTarget)}
-          title="Xác nhận xóa vật tư ?"
-          description={
-            deleteTarget ? (
-              <span>
-                Bạn có chắc chắn muốn xóa vật tư{" "}
-                <strong className="text-gray-900">{deleteTarget.name}</strong> (
-                {deleteTarget.code}) khỏi kho? Thao tác này không thể hoàn tác.
-              </span>
-            ) : null
-          }
-          confirmLabel="Xóa"
-          loading={deleting}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
-
-        <ExportPreviewModal<MaterialItem>
-          open={exportOpen}
-          title="Xem trước dữ liệu Kho vật tư"
-          fileName="kho-vat-tu"
-          dataSource={data.items}
-          onClose={() => setExportOpen(false)}
-          columns={[
-            { title: "Mã vật tư", key: "code" },
-            { title: "Tên vật tư", key: "name" },
-            { title: "Đơn vị", key: "unit" },
-            { title: "Tồn kho", key: "quantity" },
-            {
-              title: "Giá nhập",
-              key: "importPrice",
-              render: (r) => `${(r.importPrice ?? 0).toLocaleString("vi-VN")} đ`,
-            },
-          ]}
-        />
       </div>
-    </Card>
+
+      {activeTab === "export_history" ? (
+        <DataTable<StockExportHistoryItem>
+          rowKey="id"
+          columns={exportColumns}
+          dataSource={exportData.items}
+          loading={exportLoading}
+          page={exportData.page}
+          pageSize={exportData.pageSize}
+          total={exportData.total}
+          onPageChange={handlePageChange}
+          rowSelection={
+            canDelete
+              ? {
+                selectedRowKeys: selectedExportKeys,
+                onChange: (keys) => setSelectedExportKeys(keys),
+              }
+              : undefined
+          }
+        />
+      ) : activeTab === "import_history" ? (
+        <DataTable<StockImportHistoryItem>
+          rowKey="id"
+          columns={importColumns}
+          dataSource={importData.items}
+          loading={importLoading}
+          page={importData.page}
+          pageSize={importData.pageSize}
+          total={importData.total}
+          onPageChange={handlePageChange}
+          rowSelection={
+            canDelete
+              ? {
+                selectedRowKeys: selectedImportKeys,
+                onChange: (keys) => setSelectedImportKeys(keys),
+              }
+              : undefined
+          }
+        />
+      ) : (
+        <DataTable<MaterialItem>
+          rowKey="id"
+          columns={columns}
+          dataSource={data.items}
+          loading={loading}
+          page={data.page}
+          pageSize={data.pageSize}
+          total={data.total}
+          onPageChange={handlePageChange}
+          rowSelection={
+            canDelete
+              ? {
+                selectedRowKeys: selectedMaterialKeys,
+                onChange: (keys) => setSelectedMaterialKeys(keys),
+              }
+              : undefined
+          }
+        />
+      )}
+
+      <ImportStockModal
+        open={modalOpen}
+        mode={modalMode}
+        targetItem={targetItem}
+        onClose={() => setModalOpen(false)}
+        onSuccess={handleModalSuccess}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa vật tư ?"
+        description={
+          deleteTarget ? (
+            <span>
+              Bạn có chắc chắn muốn xóa vật tư{" "}
+              <strong className="text-gray-900">{deleteTarget.name}</strong> (
+              {deleteTarget.code}) khỏi kho? Thao tác này không thể hoàn tác.
+            </span>
+          ) : null
+        }
+        confirmLabel="Xóa"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ExportPreviewModal<MaterialItem>
+        open={exportOpen}
+        title="Xem trước dữ liệu Kho vật tư"
+        fileName="kho-vat-tu"
+        dataSource={data.items}
+        onClose={() => setExportOpen(false)}
+        columns={[
+          { title: "Mã vật tư", key: "code" },
+          { title: "Tên vật tư", key: "name" },
+          { title: "Đơn vị", key: "unit" },
+          { title: "Tồn kho", key: "quantity" },
+          {
+            title: "Giá nhập",
+            key: "importPrice",
+            render: (r) => `${(r.importPrice ?? 0).toLocaleString("vi-VN")} đ`,
+          },
+        ]}
+      />
+    </div>
   );
 }

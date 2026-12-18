@@ -23,6 +23,7 @@ const NAV_ICONS: Record<string, ReactNode> = {
   overview: <AppstoreOutlined className="text-[14px]" />,
   "xe-nha": <CarOutlined className="text-[14px]" />,
   kho: <InboxOutlined className="text-[14px]" />,
+  "quan-ly-bai-xe": <CarOutlined className="text-[14px]" />,
   "mua-ban-xe": <SwapOutlined className="text-[14px]" />,
   "khach-hang": <TeamOutlined className="text-[14px]" />,
   "thu-chi": <CreditCardOutlined className="text-[14px]" />,

@@ -52,7 +52,7 @@ export function SettingPageClient() {
     };
   }, [message]);
 
-  const togglePermission = (
+  const togglePermission = async (
     role: EditableRole,
     modKey: string,
     actions: PermissionAction[],
@@ -60,52 +60,47 @@ export function SettingPageClient() {
     checked: boolean
   ) => {
     const key = `${modKey}:${action}`;
-    setRolePermissions((prev) => {
-      const next = new Set(prev[role]);
-      if (checked) {
-        next.add(key);
-        if (action !== "view") {
-          next.add(`${modKey}:view`);
-        }
-      } else {
-        next.delete(key);
-        if (action === "view") {
-          for (const act of actions) {
-            next.delete(`${modKey}:${act}`);
-          }
+    const prevList = rolePermissions[role];
+    const next = new Set(prevList);
+
+    if (checked) {
+      next.add(key);
+      if (action !== "view") {
+        next.add(`${modKey}:view`);
+      }
+    } else {
+      next.delete(key);
+      if (action === "view") {
+        for (const act of actions) {
+          next.delete(`${modKey}:${act}`);
         }
       }
-      return { ...prev, [role]: Array.from(next) };
-    });
-  };
+    }
 
-  const handleSave = async () => {
+    const updatedPermissions = Array.from(next);
+    setRolePermissions((prev) => ({ ...prev, [role]: updatedPermissions }));
     setSaving(true);
-    try {
-      const [modRes, staffRes] = await Promise.all([
-        fetch("/api/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role: "moderator",
-            permissions: rolePermissions.moderator,
-          }),
-        }),
-        fetch("/api/settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role: "staff",
-            permissions: rolePermissions.staff,
-          }),
-        }),
-      ]);
 
-      if (!modRes.ok || !staffRes.ok) {
-        message.error("Không thể lưu cài đặt phân quyền.");
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role,
+          permissions: updatedPermissions,
+        }),
+      });
+
+      if (!res.ok) {
+        setRolePermissions((prev) => ({ ...prev, [role]: prevList }));
+        message.error("Không thể cập nhật phân quyền.");
         return;
       }
-      message.success("Đã lưu cài đặt phân quyền.");
+
+      message.success("Đã cập nhật phân quyền.");
+    } catch {
+      setRolePermissions((prev) => ({ ...prev, [role]: prevList }));
+      message.error("Lỗi kết nối khi cập nhật phân quyền.");
     } finally {
       setSaving(false);
     }
@@ -164,45 +159,37 @@ export function SettingPageClient() {
   );
 
   return (
-    <Card className="shadow-lg">
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-              <SafetyCertificateOutlined className="text-xl" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Cài đặt phân quyền
-              </h2>
-              <p className="text-xs text-gray-500">
-                Cấp 1 (Chủ): Toàn quyền · Tuỳ chỉnh quyền cho Cấp 2 (Quản lý) và
-                Cấp 3 (Nhân viên) bên dưới
-              </p>
-            </div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
+            <SafetyCertificateOutlined className="text-xl" />
           </div>
-
-          <AppButton
-            variant="primary"
-            icon={<SaveOutlined />}
-            loading={saving}
-            onClick={handleSave}
-          >
-            Lưu phân quyền
-          </AppButton>
+          <div>
+            <h2 className="text-base font-semibold text-gray-900">
+              Cài đặt phân quyền
+            </h2>
+            <p className="text-xs text-gray-500">
+              Cấp 1 (Chủ): Toàn quyền · Tuỳ chỉnh quyền cho Cấp 2 (Quản lý) và
+              Cấp 3 (Nhân viên) bên dưới
+            </p>
+          </div>
         </div>
 
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <Spin />
-          </div>
-        ) : (
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Spin />
+        </div>
+      ) : (
+        <Spin spinning={saving}>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {renderRoleTable("moderator", "Cấp 2 — Quản lý")}
             {renderRoleTable("staff", "Cấp 3 — Nhân viên")}
           </div>
-        )}
-      </div>
-    </Card>
+        </Spin>
+      )}
+    </div>
   );
 }

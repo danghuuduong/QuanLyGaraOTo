@@ -4,12 +4,15 @@ import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Transaction } from "@/models/Transaction";
+import { User } from "@/models/User";
 
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   type: z.enum(["all", "thu", "chi"]).default("all"),
   source: z.string().trim().optional().default(""),
+  search: z.string().trim().max(100).optional().default(""),
+  creator: z.string().trim().max(100).optional().default(""),
   from: z.string().optional().default(""),
   to: z.string().optional().default(""),
 });
@@ -41,6 +44,8 @@ export async function GET(request: Request) {
       pageSize: searchParams.get("pageSize") ?? 20,
       type: searchParams.get("type") ?? "all",
       source: searchParams.get("source") ?? "",
+      search: searchParams.get("search") ?? "",
+      creator: searchParams.get("creator") ?? "",
       from: searchParams.get("from") ?? "",
       to: searchParams.get("to") ?? "",
     });
@@ -54,11 +59,27 @@ export async function GET(request: Request) {
 
     await connectDB();
 
-    const { page, pageSize, type, source, from, to } = parsed.data;
+    const { page, pageSize, type, source, search, creator, from, to } = parsed.data;
     const filter: Record<string, unknown> = {};
 
     if (type !== "all") filter.type = type;
     if (source) filter.source = source;
+    if (search) {
+      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ note: regex }, { sourceId: regex }];
+    }
+    if (creator) {
+      const creatorRegex = new RegExp(
+        creator.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+      const matchedUsers = await User.find({
+        $or: [{ name: creatorRegex }, { email: creatorRegex }],
+      })
+        .select("_id")
+        .lean();
+      filter.createdBy = { $in: matchedUsers.map((u) => u._id) };
+    }
     if (from || to) {
       const dateRange: Record<string, Date> = {};
       if (from && !Number.isNaN(Date.parse(from))) {
@@ -75,6 +96,7 @@ export async function GET(request: Request) {
     const skip = (page - 1) * pageSize;
     const [docs, total, totalsAgg] = await Promise.all([
       Transaction.find(filter)
+        .populate("createdBy", "name email")
         .sort({ date: -1, createdAt: -1 })
         .skip(skip)
         .limit(pageSize)
@@ -103,6 +125,10 @@ export async function GET(request: Request) {
         date: doc.date.toISOString(),
         note: doc.note ?? "",
         createdBy: doc.createdBy?.toString() ?? "",
+        createdByName:
+          (doc.createdBy as { name?: string; email?: string } | null)?.name ||
+          (doc.createdBy as { email?: string } | null)?.email ||
+          "",
         createdAt: doc.createdAt.toISOString(),
       })),
       total,

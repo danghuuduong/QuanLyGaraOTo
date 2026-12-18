@@ -6,6 +6,7 @@ export type TransactionSource =
   | "salary"
   | "advance"
   | "import_stock"
+  | "parking"
   | string;
 
 export interface ITransaction extends Document {

@@ -185,385 +185,383 @@ export function OverviewPageClient() {
   }, [data]);
 
   return (
-    <Card>
-      <div className="space-y-5">
-        {/* Bộ lọc thời gian */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-b border-gray-200 pb-3">
-          {/* Chọn tháng */}
-          <Select
-            size="small"
-            allowClear
-            value={selectedMonth}
-            onChange={(value) => setSelectedMonth(value)}
-            options={monthOptions}
-            placeholder="Tháng"
-            className="w-28"
-          />
+    <div className="space-y-5">
+      {/* Bộ lọc thời gian */}
+      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-gray-200 pb-3">
+        {/* Chọn tháng */}
+        <Select
+          size="small"
+          allowClear
+          value={selectedMonth}
+          onChange={(value) => setSelectedMonth(value)}
+          options={monthOptions}
+          placeholder="Tháng"
+          className="w-28"
+        />
 
-          {/* Chọn năm */}
-          <Select
-            size="small"
-            allowClear
-            value={selectedYear}
-            onChange={(value) => {
-              setSelectedYear(value);
+        {/* Chọn năm */}
+        <Select
+          size="small"
+          allowClear
+          value={selectedYear}
+          onChange={(value) => {
+            setSelectedYear(value);
 
-              // Nếu xóa năm thì xóa luôn tháng
-              // để chuyển về chế độ Toàn bộ
-              if (value === undefined) {
-                setSelectedMonth(undefined);
-              }
-            }}
-            options={yearOptions}
-            placeholder="Năm"
-            className="w-28"
-          />
-
-          {/* Nút Toàn bộ */}
-          <button
-            type="button"
-            onClick={() => {
+            // Nếu xóa năm thì xóa luôn tháng
+            // để chuyển về chế độ Toàn bộ
+            if (value === undefined) {
               setSelectedMonth(undefined);
-              setSelectedYear(undefined);
-            }}
-            className={`h-6 rounded-md px-2.5 text-xs font-medium transition-colors ${showAll
-              ? "bg-[#F25C05] text-white"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-          >
-            Toàn bộ
-          </button>
-        </div>
+            }
+          }}
+          options={yearOptions}
+          placeholder="Năm"
+          className="w-28"
+        />
 
-        <Spin spinning={loading}>
-          <div className="space-y-5">
-            {/* Hàng 1: Biểu đồ Thu - Chi + Nguồn thu / Chi theo loại */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Biểu đồ */}
-              <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 lg:col-span-8">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-medium text-gray-500">
-                      {showAll
-                        ? "Thu - chi toàn bộ"
-                        : selectedMonth !== undefined && selectedYear !== undefined
-                          ? `Thu - chi theo tuần (T${selectedMonth}/${selectedYear})`
-                          : `Thu - chi theo tháng (${selectedYear})`}
-                    </div>
+        {/* Nút Toàn bộ */}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedMonth(undefined);
+            setSelectedYear(undefined);
+          }}
+          className={`h-6 rounded-md px-2.5 text-xs font-medium transition-colors ${showAll
+            ? "bg-[#F25C05] text-white"
+            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+        >
+          Toàn bộ
+        </button>
+      </div>
 
-                    <div className="mt-1 flex items-center gap-2.5">
-                      <span className="text-base font-bold tabular-nums text-gray-900 sm:text-2xl">
-                        Lợi nhuận{" "}
-                        {formatCurrencyVND(data?.profit ?? 0)}
-                      </span>
-
-                      <PercentBadge
-                        pct={data?.profitChangePct ?? null}
-                      />
-                    </div>
+      <Spin spinning={loading}>
+        <div className="space-y-5">
+          {/* Hàng 1: Biểu đồ Thu - Chi + Nguồn thu / Chi theo loại */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Biểu đồ */}
+            <div className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 lg:col-span-8">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="text-xs font-medium text-gray-500">
+                    {showAll
+                      ? "Thu - chi toàn bộ"
+                      : selectedMonth !== undefined && selectedYear !== undefined
+                        ? `Thu - chi theo tuần (T${selectedMonth}/${selectedYear})`
+                        : `Thu - chi theo tháng (${selectedYear})`}
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs text-gray-600">
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#FDE4D2]" />
-                      Chi
+                  <div className="mt-1 flex items-center gap-2.5">
+                    <span className="text-base font-bold tabular-nums text-gray-900 sm:text-2xl">
+                      Lợi nhuận{" "}
+                      {formatCurrencyVND(data?.profit ?? 0)}
                     </span>
 
-                    <span className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#F25C05]" />
-                      Thu
-                    </span>
+                    <PercentBadge
+                      pct={data?.profitChangePct ?? null}
+                    />
                   </div>
                 </div>
 
-                <div className="mt-8 flex h-52 w-full min-w-0 items-end justify-start gap-1 overflow-x-auto px-1 pb-1 sm:justify-around sm:gap-3 sm:px-2">
-                  {(data?.chartData ?? []).map((item, idx) => {
-                    const expHeight = Math.max(
-                      8,
-                      Math.round(
-                        (item.expense / maxChartVal) * 165
-                      )
-                    );
+                <div className="flex items-center gap-4 text-xs text-gray-600">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#FDE4D2]" />
+                    Chi
+                  </span>
 
-                    const revHeight = Math.max(
-                      8,
-                      Math.round(
-                        (item.revenue / maxChartVal) * 165
-                      )
-                    );
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#F25C05]" />
+                    Thu
+                  </span>
+                </div>
+              </div>
 
-                    const isLast =
-                      idx === (data?.chartData.length ?? 0) - 1;
+              <div className="mt-8 flex h-52 w-full min-w-0 items-end justify-start gap-1 overflow-x-auto px-1 pb-1 sm:justify-around sm:gap-3 sm:px-2">
+                {(data?.chartData ?? []).map((item, idx) => {
+                  const expHeight = Math.max(
+                    8,
+                    Math.round(
+                      (item.expense / maxChartVal) * 165
+                    )
+                  );
+
+                  const revHeight = Math.max(
+                    8,
+                    Math.round(
+                      (item.revenue / maxChartVal) * 165
+                    )
+                  );
+
+                  const isLast =
+                    idx === (data?.chartData.length ?? 0) - 1;
+
+                  return (
+                    <Tooltip
+                      key={item.label}
+                      title={
+                        <div className="text-xs">
+                          <div>
+                            Chi: {formatCurrencyVND(item.expense)}
+                          </div>
+                          <div>
+                            Thu: {formatCurrencyVND(item.revenue)}
+                          </div>
+                        </div>
+                      }
+                    >
+                      <div className="flex flex-1 flex-col items-center gap-2">
+                        <div className="flex items-end gap-1.5">
+                          <div
+                            style={{ height: `${expHeight}px` }}
+                            className="w-5 rounded-t-md bg-[#FDE4D2] transition-all sm:w-6"
+                          />
+
+                          <div
+                            style={{ height: `${revHeight}px` }}
+                            className="w-5 rounded-t-md bg-[#F25C05] transition-all sm:w-6"
+                          />
+                        </div>
+
+                        <span
+                          className={`text-xs ${isLast
+                            ? "font-semibold text-gray-900"
+                            : "text-gray-400"
+                            }`}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Cột phải: Thu theo nguồn & Chi theo loại */}
+            <div className="flex flex-col gap-4 lg:col-span-4">
+              {/* Thu theo nguồn */}
+              <div className="rounded-xl border border-gray-200 bg-white p-5">
+                <h3 className="mb-3.5 text-sm font-semibold text-gray-900">
+                  Thu theo nguồn
+                </h3>
+
+                <div className="space-y-3">
+                  {(data?.revenueBySource ?? []).map((item) => {
+                    const pct =
+                      item.amount > 0
+                        ? Math.max(
+                          6,
+                          Math.round(
+                            (item.amount / maxRevenueSource) * 100
+                          )
+                        )
+                        : 0;
 
                     return (
-                      <Tooltip
-                        key={item.label}
-                        title={
-                          <div className="text-xs">
-                            <div>
-                              Chi: {formatCurrencyVND(item.expense)}
-                            </div>
-                            <div>
-                              Thu: {formatCurrencyVND(item.revenue)}
-                            </div>
-                          </div>
-                        }
-                      >
-                        <div className="flex flex-1 flex-col items-center gap-2">
-                          <div className="flex items-end gap-1.5">
-                            <div
-                              style={{ height: `${expHeight}px` }}
-                              className="w-5 rounded-t-md bg-[#FDE4D2] transition-all sm:w-6"
-                            />
-
-                            <div
-                              style={{ height: `${revHeight}px` }}
-                              className="w-5 rounded-t-md bg-[#F25C05] transition-all sm:w-6"
-                            />
-                          </div>
-
-                          <span
-                            className={`text-xs ${isLast
-                              ? "font-semibold text-gray-900"
-                              : "text-gray-400"
-                              }`}
-                          >
+                      <div key={item.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-600">
                             {item.label}
                           </span>
+
+                          <span className="font-semibold tabular-nums text-gray-900">
+                            {item.amount > 0
+                              ? formatCurrencyVND(item.amount)
+                              : "Chưa có"}
+                          </span>
                         </div>
-                      </Tooltip>
+
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full bg-[#F25C05]"
+                          />
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Cột phải: Thu theo nguồn & Chi theo loại */}
-              <div className="flex flex-col gap-4 lg:col-span-4">
-                {/* Thu theo nguồn */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5">
-                  <h3 className="mb-3.5 text-sm font-semibold text-gray-900">
-                    Thu theo nguồn
-                  </h3>
+              {/* Chi theo loại */}
+              <div className="rounded-xl border border-gray-200 bg-white p-5">
+                <h3 className="mb-3.5 text-sm font-semibold text-gray-900">
+                  Chi theo loại
+                </h3>
 
-                  <div className="space-y-3">
-                    {(data?.revenueBySource ?? []).map((item) => {
-                      const pct =
-                        item.amount > 0
-                          ? Math.max(
-                            6,
-                            Math.round(
-                              (item.amount / maxRevenueSource) * 100
-                            )
+                <div className="space-y-3">
+                  {(data?.expenseByType ?? []).map((item) => {
+                    const pct =
+                      item.amount > 0
+                        ? Math.max(
+                          6,
+                          Math.round(
+                            (item.amount / maxExpenseType) * 100
                           )
-                          : 0;
+                        )
+                        : 0;
 
-                      return (
-                        <div key={item.label} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-600">
-                              {item.label}
-                            </span>
+                    return (
+                      <div key={item.label} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-gray-600">
+                            {item.label}
+                          </span>
 
-                            <span className="font-semibold tabular-nums text-gray-900">
-                              {item.amount > 0
-                                ? formatCurrencyVND(item.amount)
-                                : "Chưa có"}
-                            </span>
-                          </div>
-
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
-                            <div
-                              style={{ width: `${pct}%` }}
-                              className="h-full rounded-full bg-[#F25C05]"
-                            />
-                          </div>
+                          <span className="font-semibold tabular-nums text-gray-900">
+                            {formatCurrencyVND(item.amount)}
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                {/* Chi theo loại */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5">
-                  <h3 className="mb-3.5 text-sm font-semibold text-gray-900">
-                    Chi theo loại
-                  </h3>
-
-                  <div className="space-y-3">
-                    {(data?.expenseByType ?? []).map((item) => {
-                      const pct =
-                        item.amount > 0
-                          ? Math.max(
-                            6,
-                            Math.round(
-                              (item.amount / maxExpenseType) * 100
-                            )
-                          )
-                          : 0;
-
-                      return (
-                        <div key={item.label} className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-600">
-                              {item.label}
-                            </span>
-
-                            <span className="font-semibold tabular-nums text-gray-900">
-                              {formatCurrencyVND(item.amount)}
-                            </span>
-                          </div>
-
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
-                            <div
-                              style={{ width: `${pct}%` }}
-                              className="h-full rounded-full bg-blue-600"
-                            />
-                          </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full rounded-full bg-blue-600"
+                          />
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Hàng 2: 3 Card Tổng thu, Tổng chi, Lợi nhuận */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {/* Tổng thu */}
-              <div className="rounded-xl border border-gray-200 bg-white p-4">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                  <ArrowUpOutlined className="text-emerald-600" />
-                  Tổng thu
-                </div>
-
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-xl font-bold tabular-nums text-gray-900">
-                    {formatCurrencyVND(data?.totalRevenue ?? 0)}
-                  </span>
-
-                  <PercentBadge
-                    pct={data?.revenueChangePct ?? null}
-                  />
-                </div>
+          {/* Hàng 2: 3 Card Tổng thu, Tổng chi, Lợi nhuận */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {/* Tổng thu */}
+            <div className="rounded-xl border border-gray-200 bg-white p-4">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <ArrowUpOutlined className="text-emerald-600" />
+                Tổng thu
               </div>
 
-              {/* Tổng chi */}
-              <div className="rounded-xl border border-gray-200 bg-white p-4">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                  <ArrowDownOutlined className="text-red-600" />
-                  Tổng chi
-                </div>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-xl font-bold tabular-nums text-gray-900">
+                  {formatCurrencyVND(data?.totalRevenue ?? 0)}
+                </span>
 
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-xl font-bold tabular-nums text-gray-900">
-                    {formatCurrencyVND(data?.totalExpense ?? 0)}
-                  </span>
-
-                  <PercentBadge
-                    pct={data?.expenseChangePct ?? null}
-                    positiveIsGood={false}
-                  />
-                </div>
-              </div>
-
-              {/* Lợi nhuận */}
-              <div className="rounded-xl border border-orange-200 bg-[#FFF5EF] p-4">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
-                  <WalletOutlined className="text-[#F25C05]" />
-                  Lợi nhuận
-                </div>
-
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="text-xl font-bold tabular-nums text-gray-900">
-                    {formatCurrencyVND(data?.profit ?? 0)}
-                  </span>
-
-                  <PercentBadge
-                    pct={data?.profitChangePct ?? null}
-                  />
-                </div>
+                <PercentBadge
+                  pct={data?.revenueChangePct ?? null}
+                />
               </div>
             </div>
 
-            {/* Hàng 3: Cần chú ý */}
-            <div>
-              <h3 className="mb-3 text-sm font-semibold text-gray-900">
-                Cần chú ý
-              </h3>
+            {/* Tổng chi */}
+            <div className="rounded-xl border border-gray-200 bg-white p-4">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <ArrowDownOutlined className="text-red-600" />
+                Tổng chi
+              </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {/* Xe sắp hết đăng kiểm */}
-                <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <FileDoneOutlined />
-                  </div>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-xl font-bold tabular-nums text-gray-900">
+                  {formatCurrencyVND(data?.totalExpense ?? 0)}
+                </span>
 
-                  <div>
-                    <div className="text-xs text-gray-500">
-                      Xe sắp hết đăng kiểm
-                    </div>
+                <PercentBadge
+                  pct={data?.expenseChangePct ?? null}
+                  positiveIsGood={false}
+                />
+              </div>
+            </div>
 
-                    <div className="text-base font-bold text-red-600">
-                      {data?.alerts.expiringInspection ?? 0} xe
-                    </div>
-                  </div>
+            {/* Lợi nhuận */}
+            <div className="rounded-xl border border-orange-200 bg-[#FFF5EF] p-4">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
+                <WalletOutlined className="text-[#F25C05]" />
+                Lợi nhuận
+              </div>
+
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-xl font-bold tabular-nums text-gray-900">
+                  {formatCurrencyVND(data?.profit ?? 0)}
+                </span>
+
+                <PercentBadge
+                  pct={data?.profitChangePct ?? null}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Hàng 3: Cần chú ý */}
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-gray-900">
+              Cần chú ý
+            </h3>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Xe sắp hết đăng kiểm */}
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
+                  <FileDoneOutlined />
                 </div>
 
-                {/* Hàng sắp hết */}
-                <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <InboxOutlined />
+                <div>
+                  <div className="text-xs text-gray-500">
+                    Xe sắp hết đăng kiểm
                   </div>
 
-                  <div>
-                    <div className="text-xs text-gray-500">
-                      Hàng sắp hết
-                    </div>
-
-                    <div className="text-base font-bold text-red-600">
-                      {data?.alerts.lowStockCount ?? 0} món
-                    </div>
+                  <div className="text-base font-bold text-red-600">
+                    {data?.alerts.expiringInspection ?? 0} xe
                   </div>
                 </div>
+              </div>
 
-                {/* Lượt sửa */}
-                <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <HistoryOutlined />
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-gray-500">
-                      Lượt sửa
-                    </div>
-
-                    <div className="text-base font-bold text-gray-900">
-                      {data?.alerts.repairCount ?? 0} lượt
-                    </div>
-                  </div>
+              {/* Hàng sắp hết */}
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
+                  <InboxOutlined />
                 </div>
 
-                {/* Khách hàng */}
-                <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
-                    <TeamOutlined />
+                <div>
+                  <div className="text-xs text-gray-500">
+                    Hàng sắp hết
                   </div>
 
-                  <div>
-                    <div className="text-xs text-gray-500">
-                      Khách hàng
-                    </div>
+                  <div className="text-base font-bold text-red-600">
+                    {data?.alerts.lowStockCount ?? 0} món
+                  </div>
+                </div>
+              </div>
 
-                    <div className="text-base font-bold text-gray-900">
-                      {data?.alerts.customerCount ?? 0} khách
-                    </div>
+              {/* Lượt sửa */}
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
+                  <HistoryOutlined />
+                </div>
+
+                <div>
+                  <div className="text-xs text-gray-500">
+                    Lượt sửa
+                  </div>
+
+                  <div className="text-base font-bold text-gray-900">
+                    {data?.alerts.repairCount ?? 0} lượt
+                  </div>
+                </div>
+              </div>
+
+              {/* Khách hàng */}
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#F25C05]">
+                  <TeamOutlined />
+                </div>
+
+                <div>
+                  <div className="text-xs text-gray-500">
+                    Khách hàng
+                  </div>
+
+                  <div className="text-base font-bold text-gray-900">
+                    {data?.alerts.customerCount ?? 0} khách
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </Spin>
-      </div>
-    </Card>
+        </div>
+      </Spin>
+    </div>
   );
 }

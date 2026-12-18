@@ -27,13 +27,18 @@ export const NAV_ITEMS: NavMenuItem[] = [
   },
   { key: "kho", label: "Kho", href: "/kho" },
   {
+    key: "quan-ly-bai-xe",
+    label: "Quản lý gửi xe",
+    href: "/quan-ly-bai-xe",
+  },
+  {
     key: "nhan-vien",
     label: "Nhân viên",
     href: "/nhan-vien",
   },
   {
     key: "setting",
-    label: "Cài đặt",
+    label: "Cài đặt Quyền",
     href: "/setting",
   },
 ];

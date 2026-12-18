@@ -415,283 +415,278 @@ export function RepairHistoryPageClient({
   ];
 
   return (
-    <Card className="shadow-lg">
-      <div className="space-y-4">
-        <RepairStatsCards stats={data.stats} canViewRevenue={canViewRevenue} />
+    <div className="space-y-4">
+      <RepairStatsCards stats={data.stats} canViewRevenue={canViewRevenue} />
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="overflow-x-auto">
-            <Segmented
-              value={tab}
-              onChange={(val) => handleTabChange(val as RepairTab)}
-              options={[
-                { label: "Tất cả", value: "all" },
-                { label: "Đang sửa", value: "doing" },
-                { label: "Hoàn tất", value: "done" },
-              ]}
-            />
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="overflow-x-auto">
+          <Segmented
+            value={tab}
+            onChange={(val) => handleTabChange(val as RepairTab)}
+            options={[
+              { label: "Tất cả", value: "all" },
+              { label: "Đang sửa", value: "doing" },
+              { label: "Hoàn tất", value: "done" },
+            ]}
+          />
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {selectedRowKeys.length > 0 && (
-              <Popconfirm
-                title={`Xoá ${selectedRowKeys.length} nhật ký sửa chữa đã chọn?`}
-                description="Hành động này không thể hoàn tác."
-                okText="Xoá"
-                okType="danger"
-                cancelText="Huỷ"
-                onConfirm={async () => {
-                  const ids = selectedRowKeys.map(String);
-                  setBulkDeleting(true);
-                  try {
-                    const res = await fetch("/api/repair-history", {
-                      method: "DELETE",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ ids }),
-                    });
-                    const payload = (await res.json().catch(() => ({}))) as {
-                      message?: string;
-                    };
-                    if (!res.ok) {
-                      message.error(payload.message || "Không thể xoá.");
-                      return;
-                    }
-                    message.success(payload.message || "Đã xoá thành công.");
-                    setSelectedRowKeys([]);
-                    await fetchHistories({
-                      nextPage: page,
-                      nextPageSize: pageSize,
-                      nextStatus: tab,
-                      nextSearch: effectiveSearch,
-                      nextCompany: company,
-                      nextStaff: staff,
-                      nextFrom: fromDate,
-                      nextTo: toDate,
-                    });
-                  } finally {
-                    setBulkDeleting(false);
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedRowKeys.length > 0 && (
+            <Popconfirm
+              title={`Xoá ${selectedRowKeys.length} nhật ký sửa chữa đã chọn?`}
+              description="Hành động này không thể hoàn tác."
+              okText="Xoá"
+              okType="danger"
+              cancelText="Huỷ"
+              onConfirm={async () => {
+                const ids = selectedRowKeys.map(String);
+                setBulkDeleting(true);
+                try {
+                  const res = await fetch("/api/repair-history", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ids }),
+                  });
+                  const payload = (await res.json().catch(() => ({}))) as {
+                    message?: string;
+                  };
+                  if (!res.ok) {
+                    message.error(payload.message || "Không thể xoá.");
+                    return;
                   }
-                }}
+                  message.success(payload.message || "Đã xoá thành công.");
+                  setSelectedRowKeys([]);
+                  await fetchHistories({
+                    nextPage: page,
+                    nextPageSize: pageSize,
+                    nextStatus: tab,
+                    nextSearch: effectiveSearch,
+                    nextCompany: company,
+                    nextStaff: staff,
+                    nextFrom: fromDate,
+                    nextTo: toDate,
+                  });
+                } finally {
+                  setBulkDeleting(false);
+                }
+              }}
+            >
+              <AppButton
+                variant="danger"
+                icon={<DeleteOutlined className="h-4 w-4" />}
+                loading={bulkDeleting}
               >
-                <AppButton
-                  variant="danger"
-                  icon={<DeleteOutlined className="h-4 w-4" />}
-                  loading={bulkDeleting}
-                >
-                  Xoá đã chọn ({selectedRowKeys.length})
-                </AppButton>
-              </Popconfirm>
-            )}
+                Xoá đã chọn ({selectedRowKeys.length})
+              </AppButton>
+            </Popconfirm>
+          )}
 
-            <AppButton
-              icon={<DownloadOutlined className="h-4 w-4" />}
-              className=" !bg-green-500 !text-white"
-              onClick={() => setExportOpen(true)}
-            >
-              Xuất file
-            </AppButton>
+          <AppButton
+            icon={<DownloadOutlined className="h-4 w-4" />}
+            className=" !bg-green-500 !text-white"
+            onClick={() => setExportOpen(true)}
+          >
+            Xuất file
+          </AppButton>
 
-            <AppButton
-              variant="primary"
-              icon={<PlusOutlined className="h-4 w-4" />}
-              onClick={openCreateModal}
-            >
-              Tạo sửa xe
-            </AppButton>
-          </div>
+          <AppButton
+            variant="primary"
+            icon={<PlusOutlined className="h-4 w-4" />}
+            onClick={openCreateModal}
+          >
+            Tạo sửa xe
+          </AppButton>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
-          <div className="sm:col-span-2 lg:flex-1">
-            <Input
-              value={localSearch}
-              onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder="Nhập khách, Biển số, Công ty,.."
-              allowClear
-              prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
-              className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
-            />
-          </div>
-
-          <Select
-            value={company || undefined}
-            onChange={(val) => {
-              setCompany(val ?? "");
-              setPage(1);
-            }}
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:items-center">
+        <div className="sm:col-span-2 lg:flex-1">
+          <Input
+            value={localSearch}
+            onChange={(e) => handleSearchInput(e.target.value)}
+            placeholder="Nhập khách, Biển số, Công ty,.."
             allowClear
-            placeholder="Tất cả công ty"
-            options={data.filterOptions.companies.map((c) => ({
-              label: c,
-              value: c,
-            }))}
-            className="w-full lg:!w-44"
-          />
-
-          <Select
-            value={staff || undefined}
-            onChange={(val) => {
-              setStaff(val ?? "");
-              setPage(1);
-            }}
-            allowClear
-            placeholder="Tất cả nhân viên"
-            options={data.filterOptions.staffs.map((s) => ({
-              label: s,
-              value: s,
-            }))}
-            className="w-full lg:!w-44"
-          />
-
-          <DatePicker
-            value={fromDate}
-            onChange={(val) => {
-              setFromDate(val);
-              setPage(1);
-            }}
-            format="DD/MM/YYYY"
-            placeholder="dd/mm/yyyy"
-            className="w-full lg:!w-36"
-          />
-
-          <DatePicker
-            value={toDate}
-            onChange={(val) => {
-              setToDate(val);
-              setPage(1);
-            }}
-            format="DD/MM/YYYY"
-            placeholder="dd/mm/yyyy"
-            className="w-full lg:!w-36"
+            prefix={<SearchOutlined className="mr-1 h-4 w-4 text-gray-400" />}
+            className="!h-[38px] !rounded-[8px] !border-[#E5E7EB] !bg-white"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <DataTable<RepairHistoryItem>
-            rowKey="id"
-            columns={columns}
-            dataSource={data.items}
-            loading={loading}
-            page={data.page}
-            pageSize={data.pageSize}
-            total={data.total}
-            onPageChange={handlePageChange}
-            rowSelection={
-              canDelete
-                ? {
-                  selectedRowKeys,
-                  onChange: (keys) => setSelectedRowKeys(keys),
-                }
-                : undefined
-            }
-            onRow={(record) => ({
-              onClick: (e) => {
-                if (!canEdit) return;
-                const target = e.target as HTMLElement;
-                if (
-                  target.closest(".ant-checkbox-wrapper") ||
-                  target.closest(".ant-table-selection-column")
-                ) {
-                  return;
-                }
-                openEditModal(record);
-              },
-              className: "cursor-pointer",
-            })}
-          />
-          <p className="px-1 text-xs text-gray-500">
-            Bấm vào một dòng để xem và sửa chi tiết
-          </p>
-
-        </div>
-
-        <RepairHistoryModal
-          open={modalOpen}
-          editingItem={editingItem}
-          companySuggestions={data.filterOptions.companies}
-          staffSuggestions={data.filterOptions.staffs}
-          initialMaterials={initialMaterials}
-          onClose={() => setModalOpen(false)}
-          onSuccess={handleModalSuccess}
+        <Select
+          value={company || undefined}
+          onChange={(val) => {
+            setCompany(val ?? "");
+            setPage(1);
+          }}
+          allowClear
+          placeholder="Tất cả công ty"
+          options={data.filterOptions.companies.map((c) => ({
+            label: c,
+            value: c,
+          }))}
+          className="w-full lg:!w-44"
         />
 
-        <ConfirmModal
-          open={Boolean(deleteTarget)}
-          title="Xác nhận xóa lần sửa chữa"
-          description={
-            deleteTarget ? (
-              <span>
-                Bạn có chắc chắn muốn xóa lịch sử sửa chữa của{" "}
-                <strong className="text-gray-900">
-                  {deleteTarget.customerName}
-                </strong>{" "}
-                ({deleteTarget.plate})? Nếu có vật tư đã thay, số lượng sẽ được
-                hoàn lại vào kho.
-              </span>
-            ) : null
-          }
-          confirmLabel="Xóa"
-          loading={deleting}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeleteTarget(null)}
+        <Select
+          value={staff || undefined}
+          onChange={(val) => {
+            setStaff(val ?? "");
+            setPage(1);
+          }}
+          allowClear
+          placeholder="Tất cả nhân viên"
+          options={data.filterOptions.staffs.map((s) => ({
+            label: s,
+            value: s,
+          }))}
+          className="w-full lg:!w-44"
         />
 
-        <ExportPreviewModal<RepairHistoryItem>
-          open={exportOpen}
-          title="Xem trước dữ liệu Nhật ký sửa xe"
-          fileName="nhat-ky-sua-xe"
-          dataSource={data.items}
-          onClose={() => setExportOpen(false)}
-          columns={[
-            {
-              title: "Ngày sửa",
-              key: "repairedAt",
-              render: (r) => new Date(r.repairedAt).toLocaleDateString("vi-VN"),
-            },
-            { title: "Khách hàng", key: "customerName" },
-            { title: "Biển số", key: "plate" },
-            {
-              title: "Công ty",
-              key: "companyName",
-              render: (r) => r.companyName || "—",
-            },
-            {
-              title: "Thợ sửa xe",
-              key: "staffNames",
-              render: (r) =>
-                r.staffNames && r.staffNames.length > 0
-                  ? r.staffNames.join(", ")
-                  : "—",
-            },
-            {
-              title: "Đã thay",
-              key: "parts",
-              render: (r) =>
-                r.parts && r.parts.length > 0
-                  ? r.parts.map((p) => `${p.name} x${p.qty}`).join(", ")
-                  : "—",
-            },
-            {
-              title: "Đã thu",
-              key: "paidAmount",
-              render: (r) => `${(r.paidAmount ?? 0).toLocaleString("vi-VN")} đ`,
-            },
-            {
-              title: "Ghi chú",
-              key: "note",
-              render: (r) => r.note || "—",
-            },
-            {
-              title: "Trạng thái",
-              key: "status",
-              render: (r) => (r.status === "done" ? "Hoàn tất" : "Đang sửa"),
-            },
-          ]}
+        <DatePicker
+          value={fromDate}
+          onChange={(val) => {
+            setFromDate(val);
+            setPage(1);
+          }}
+          format="DD/MM/YYYY"
+          placeholder="dd/mm/yyyy"
+          className="w-full lg:!w-36"
+        />
+
+        <DatePicker
+          value={toDate}
+          onChange={(val) => {
+            setToDate(val);
+            setPage(1);
+          }}
+          format="DD/MM/YYYY"
+          placeholder="dd/mm/yyyy"
+          className="w-full lg:!w-36"
         />
       </div>
 
+      <div className="space-y-1.5">
+        <DataTable<RepairHistoryItem>
+          rowKey="id"
+          columns={columns}
+          dataSource={data.items}
+          loading={loading}
+          page={data.page}
+          pageSize={data.pageSize}
+          total={data.total}
+          onPageChange={handlePageChange}
+          rowSelection={
+            canDelete
+              ? {
+                selectedRowKeys,
+                onChange: (keys) => setSelectedRowKeys(keys),
+              }
+              : undefined
+          }
+          onRow={(record) => ({
+            onClick: (e) => {
+              if (!canEdit) return;
+              const target = e.target as HTMLElement;
+              if (
+                target.closest(".ant-checkbox-wrapper") ||
+                target.closest(".ant-table-selection-column")
+              ) {
+                return;
+              }
+              openEditModal(record);
+            },
+            className: "cursor-pointer",
+          })}
+        />
+        <p className="px-1 text-xs text-gray-500">
+          Bấm vào một dòng để xem và sửa chi tiết
+        </p>
 
+      </div>
 
-    </Card>
+      <RepairHistoryModal
+        open={modalOpen}
+        editingItem={editingItem}
+        companySuggestions={data.filterOptions.companies}
+        staffSuggestions={data.filterOptions.staffs}
+        initialMaterials={initialMaterials}
+        onClose={() => setModalOpen(false)}
+        onSuccess={handleModalSuccess}
+      />
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Xác nhận xóa lần sửa chữa"
+        description={
+          deleteTarget ? (
+            <span>
+              Bạn có chắc chắn muốn xóa lịch sử sửa chữa của{" "}
+              <strong className="text-gray-900">
+                {deleteTarget.customerName}
+              </strong>{" "}
+              ({deleteTarget.plate})? Nếu có vật tư đã thay, số lượng sẽ được
+              hoàn lại vào kho.
+            </span>
+          ) : null
+        }
+        confirmLabel="Xóa"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ExportPreviewModal<RepairHistoryItem>
+        open={exportOpen}
+        title="Xem trước dữ liệu Nhật ký sửa xe"
+        fileName="nhat-ky-sua-xe"
+        dataSource={data.items}
+        onClose={() => setExportOpen(false)}
+        columns={[
+          {
+            title: "Ngày sửa",
+            key: "repairedAt",
+            render: (r) => new Date(r.repairedAt).toLocaleDateString("vi-VN"),
+          },
+          { title: "Khách hàng", key: "customerName" },
+          { title: "Biển số", key: "plate" },
+          {
+            title: "Công ty",
+            key: "companyName",
+            render: (r) => r.companyName || "—",
+          },
+          {
+            title: "Thợ sửa xe",
+            key: "staffNames",
+            render: (r) =>
+              r.staffNames && r.staffNames.length > 0
+                ? r.staffNames.join(", ")
+                : "—",
+          },
+          {
+            title: "Đã thay",
+            key: "parts",
+            render: (r) =>
+              r.parts && r.parts.length > 0
+                ? r.parts.map((p) => `${p.name} x${p.qty}`).join(", ")
+                : "—",
+          },
+          {
+            title: "Đã thu",
+            key: "paidAmount",
+            render: (r) => `${(r.paidAmount ?? 0).toLocaleString("vi-VN")} đ`,
+          },
+          {
+            title: "Ghi chú",
+            key: "note",
+            render: (r) => r.note || "—",
+          },
+          {
+            title: "Trạng thái",
+            key: "status",
+            render: (r) => (r.status === "done" ? "Hoàn tất" : "Đang sửa"),
+          },
+        ]}
+      />
+    </div>
   );
 }

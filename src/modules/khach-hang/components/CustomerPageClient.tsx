@@ -596,7 +596,7 @@ export function CustomerPageClient({
   };
 
   return (
-    <Card className="shadow-lg">
+    <>
       <div className="space-y-4">
         <CustomerStatsCards
           stats={data.stats}
@@ -815,6 +815,6 @@ export function CustomerPageClient({
         onConfirm={handleConfirmDeleteCompany}
         onCancel={() => setDeleteCompanyTarget(null)}
       />
-    </Card>
+    </>
   );
 }
