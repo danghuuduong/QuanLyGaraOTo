@@ -13,6 +13,7 @@ const updateSchema = z.object({
   licensePlate: z.string().trim().min(1).max(30).optional(),
   dailyPrice: z.coerce.number().min(1).optional(),
   checkInAt: z.string().optional(),
+  finalAmount: z.coerce.number().min(0).optional(),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -57,7 +58,10 @@ export async function PUT(
       if (parsed.data.action === "checkout") {
         const checkOutAt = new Date();
         const days = calcParkingDays(record.checkInAt, checkOutAt);
-        const totalAmount = Math.round(days * record.dailyPrice);
+        const totalAmount =
+          parsed.data.finalAmount !== undefined
+            ? Math.round(parsed.data.finalAmount)
+            : Math.round(days * record.dailyPrice);
 
         record.checkOutAt = checkOutAt;
         record.finalDays = days;

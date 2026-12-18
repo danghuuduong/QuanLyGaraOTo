@@ -93,6 +93,8 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ParkingRecordItem | null>(null);
+  const [checkoutTarget, setCheckoutTarget] = useState<ParkingRecordItem | null>(null);
+  const [checkoutAmount, setCheckoutAmount] = useState<number>(0);
   const [exportOpen, setExportOpen] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -232,13 +234,24 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
     }
   };
 
-  const handleCheckout = async (record: ParkingRecordItem) => {
+  const openCheckoutModal = (record: ParkingRecordItem) => {
+    const days = calcDays(record.checkInAt, new Date().toISOString());
+    const estimated = Math.round(days * record.dailyPrice);
+    setCheckoutTarget(record);
+    setCheckoutAmount(estimated);
+  };
+
+  const handleConfirmCheckout = async () => {
+    if (!checkoutTarget) return;
     try {
-      setLoading(true);
-      const res = await fetch(`/api/parking/${record.id}`, {
+      setSubmitting(true);
+      const res = await fetch(`/api/parking/${checkoutTarget.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "checkout" }),
+        body: JSON.stringify({
+          action: "checkout",
+          finalAmount: checkoutAmount,
+        }),
       });
 
       const payload = (await res.json().catch(() => ({}))) as ParkingRecordItem & {
@@ -248,40 +261,17 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
         throw new Error(payload.message ?? "Không thể thanh toán lấy xe.");
       }
 
-      Modal.success({
-        title: "Thanh toán lấy xe thành công",
-        content: (
-          <div className="space-y-1 pt-2">
-            <div>
-              <Text strong>Người gửi:</Text> {payload.senderName}
-            </div>
-            <div>
-              <Text strong>Biển số:</Text> {payload.licensePlate}
-            </div>
-            <div>
-              <Text strong>Giờ lấy:</Text>{" "}
-              {payload.checkOutAt ? formatDateTime(payload.checkOutAt) : ""}
-            </div>
-            <div>
-              <Text strong>Số ngày chốt:</Text> {payload.finalDays ?? 0} ngày
-            </div>
-            <div>
-              <Text strong>Tổng tiền:</Text>{" "}
-              <Text type="danger" strong>
-                {formatCurrency(payload.finalAmount ?? 0)}
-              </Text>
-            </div>
-          </div>
-        ),
-      });
-
+      message.success(
+        `Đã thanh toán xe ${payload.licensePlate} (${formatCurrency(payload.finalAmount ?? checkoutAmount)}).`
+      );
+      setCheckoutTarget(null);
       await reloadCurrent();
     } catch (err) {
       message.error(
         err instanceof Error ? err.message : "Không thể thanh toán lấy xe."
       );
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -450,7 +440,7 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
           <Button
             size="small"
             icon={<CheckCircleOutlined />}
-            onClick={() => void handleCheckout(record)}
+            onClick={() => openCheckoutModal(record)}
             className={`!bg-green-500 !text-white !border-none ${record.status !== "đang gửi" ? "invisible" : ""
               }`}
           >
@@ -716,14 +706,67 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
         </Form>
       </FormModal>
 
-      <ExportPreviewModal<ParkingRecordItem>
-        open={exportOpen}
-        title="Xuất danh sách bãi xe"
-        fileName="quan-ly-bai-xe"
-        columns={exportColumns}
-        dataSource={data.items}
-        onClose={() => setExportOpen(false)}
-      />
-    </div>
-  );
+      <Modal
+        open={Boolean(checkoutTarget)}
+        title="Xác nhận thanh toán lấy xe"
+        okText="Xác nhận thanh toán"
+        cancelText="Huỷ"
+        confirmLoading={submitting}
+        onOk={() => void handleConfirmCheckout()}
+        onCancel={() => setCheckoutTarget(null)}
+      >
+        {checkoutTarget && (
+              <div className="space-y-4 pt-4">
+                <div className="space-y-2.5 text-sm">
+                  <div>
+                    <Text strong>Người gửi:</Text> {checkoutTarget.senderName}
+                  </div>
+                  <div>
+                    <Text strong>Biển số:</Text> {checkoutTarget.licensePlate}
+                  </div>
+                  <div>
+                    <Text strong>Giờ gửi:</Text>{" "}
+                    {formatDateTime(checkoutTarget.checkInAt)}
+                  </div>
+                  <div>
+                    <Text strong>Giá/Ngày:</Text>{" "}
+                    {formatCurrency(checkoutTarget.dailyPrice)}
+                  </div>
+                  <div>
+                    <Text strong>Số ngày tính tiền:</Text>{" "}
+                    {calcDays(checkoutTarget.checkInAt, new Date().toISOString())}{" "}
+                    ngày
+                  </div>
+                </div>
+
+                <div>
+                  <Text strong className="mb-1 block">
+                    Tổng tiền thanh toán (VNĐ)
+                  </Text>
+                  <InputNumber<number>
+                    min={0}
+                    step={10000}
+                    value={checkoutAmount}
+                    onChange={(val) => setCheckoutAmount(Number(val ?? 0))}
+                    className="!w-full"
+                    formatter={(value) =>
+                      `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+                    }
+                    parser={(value) => Number((value || "").replace(/,/g, ""))}
+                  />
+                </div>
+              </div>
+        )}
+            </Modal>
+
+            <ExportPreviewModal<ParkingRecordItem>
+              open={exportOpen}
+              title="Xuất danh sách bãi xe"
+              fileName="quan-ly-bai-xe"
+              columns={exportColumns}
+              dataSource={data.items}
+              onClose={() => setExportOpen(false)}
+            />
+          </div>
+        );
 }
