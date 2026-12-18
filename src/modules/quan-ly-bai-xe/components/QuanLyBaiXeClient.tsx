@@ -373,6 +373,25 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
       },
     },
     {
+      title: "Tiếng",
+      key: "hours",
+      align: "right",
+      render: (_, record) => {
+        const endIso =
+          record.status === "đã lấy" && record.checkOutAt
+            ? record.checkOutAt
+            : nowIso;
+        const hours = Math.round(
+          Math.max(
+            0,
+            (new Date(endIso).getTime() - new Date(record.checkInAt).getTime()) /
+            (1000 * 60 * 60)
+          )
+        );
+        return `${hours}h`;
+      },
+    },
+    {
       title: "Ước tính",
       key: "estimated",
       align: "right",
