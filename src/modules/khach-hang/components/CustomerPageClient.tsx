@@ -111,7 +111,12 @@ export function CustomerPageClient({
 
   const [deletingCompany, setDeletingCompany] = useState(false);
 
-  const isFirstRender = useRef(true);
+  const prevQueryRef = useRef({
+    page: initialData.page,
+    pageSize: initialData.pageSize,
+    companyFilter: "",
+    effectiveSearch: "",
+  });
 
   const effectiveSearch = (localSearch || headerSearch).trim();
 
@@ -198,10 +203,16 @@ export function CustomerPageClient({
   }, [activeTab, fetchCompanies]);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const prev = prevQueryRef.current;
+    if (
+      prev.page === page &&
+      prev.pageSize === pageSize &&
+      prev.companyFilter === companyFilter &&
+      prev.effectiveSearch === effectiveSearch
+    ) {
       return;
     }
+    prevQueryRef.current = { page, pageSize, companyFilter, effectiveSearch };
 
     const timer = setTimeout(() => {
       void fetchCustomers({

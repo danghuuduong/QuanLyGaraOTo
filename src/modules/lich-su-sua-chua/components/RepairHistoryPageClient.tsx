@@ -67,7 +67,16 @@ export function RepairHistoryPageClient({
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  const isFirstRender = useRef(true);
+  const prevQueryRef = useRef({
+    page: initialData.page,
+    pageSize: initialData.pageSize,
+    tab: "all" as string,
+    effectiveSearch: "",
+    company: "",
+    staff: "",
+    fromDate: "",
+    toDate: "",
+  });
 
   const effectiveSearch = (localSearch || headerSearch).trim();
 
@@ -121,10 +130,29 @@ export function RepairHistoryPageClient({
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const prev = prevQueryRef.current;
+    if (
+      prev.page === page &&
+      prev.pageSize === pageSize &&
+      prev.tab === tab &&
+      prev.effectiveSearch === effectiveSearch &&
+      prev.company === company &&
+      prev.staff === staff &&
+      prev.fromDate === fromDate &&
+      prev.toDate === toDate
+    ) {
       return;
     }
+    prevQueryRef.current = {
+      page,
+      pageSize,
+      tab,
+      effectiveSearch,
+      company,
+      staff,
+      fromDate,
+      toDate,
+    };
 
     const timer = setTimeout(() => {
       void fetchHistories({

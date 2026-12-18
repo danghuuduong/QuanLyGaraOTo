@@ -104,7 +104,13 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   const [deleteTarget, setDeleteTarget] = useState<MaterialItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const isFirstRender = useRef(true);
+  const prevQueryRef = useRef({
+    page: initialData.page,
+    pageSize: initialData.pageSize,
+    activeTab: "materials" as string,
+    statusFilter: "all" as string,
+    effectiveSearch: "",
+  });
 
   const effectiveSearch = (localSearch || headerSearch).trim();
 
@@ -239,10 +245,23 @@ export function KhoPageClient({ initialData }: KhoPageClientProps) {
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const prev = prevQueryRef.current;
+    if (
+      prev.page === page &&
+      prev.pageSize === pageSize &&
+      prev.activeTab === activeTab &&
+      prev.statusFilter === statusFilter &&
+      prev.effectiveSearch === effectiveSearch
+    ) {
       return;
     }
+    prevQueryRef.current = {
+      page,
+      pageSize,
+      activeTab,
+      statusFilter,
+      effectiveSearch,
+    };
 
     const timer = setTimeout(() => {
       if (activeTab === "export_history") {

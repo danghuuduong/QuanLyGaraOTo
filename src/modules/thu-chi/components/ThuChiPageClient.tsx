@@ -25,7 +25,7 @@ import {
   DollarOutlined,
 } from "@ant-design/icons";
 import { useSession } from "next-auth/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { DataTable } from "@/components/common/DataTable";
 import { ExportPreviewModal } from "@/components/common/ExportPreviewModal";
@@ -60,25 +60,35 @@ const SOURCE_LABELS: Record<string, string> = {
   other: "Chi khác",
 };
 
-export function ThuChiPageClient() {
+interface ThuChiPageClientProps {
+  initialData?: {
+    items: TransactionItem[];
+    total: number;
+    summary: TransactionsSummary;
+  };
+}
+
+export function ThuChiPageClient({ initialData }: ThuChiPageClientProps) {
   const { message } = App.useApp();
   const { data: session } = useSession();
   const userPermissions = (session?.user as { permissions?: string[] } | undefined)?.permissions;
   const canDelete = hasPermission(session?.user?.role, "thu-chi:delete", userPermissions);
 
   const [tab, setTab] = useState<"all" | "thu" | "chi">("all");
-  const [items, setItems] = useState<TransactionItem[]>([]);
-  const [total, setTotal] = useState(0);
+  const [items, setItems] = useState<TransactionItem[]>(initialData?.items ?? []);
+  const [total, setTotal] = useState(initialData?.total ?? 0);
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [creatorFilter, setCreatorFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
-  const [pageSize, setPageSize] = useState(20);
-  const [summary, setSummary] = useState<TransactionsSummary>({
-    totalThu: 0,
-    totalChi: 0,
-    net: 0,
-  });
+  const [pageSize, setPageSize] = useState(10);
+  const [summary, setSummary] = useState<TransactionsSummary>(
+    initialData?.summary ?? {
+      totalThu: 0,
+      totalChi: 0,
+      net: 0,
+    }
+  );
   const [loading, setLoading] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -140,7 +150,39 @@ export function ThuChiPageClient() {
     [searchText, creatorFilter, sourceFilter, message]
   );
 
+  const prevQueryRef = useRef({
+    page: 1,
+    pageSize: 10,
+    tab: "all" as "all" | "thu" | "chi",
+    searchText: "",
+    creatorFilter: "",
+    sourceFilter: "",
+    initialized: Boolean(initialData),
+  });
+
   useEffect(() => {
+    const prev = prevQueryRef.current;
+    if (
+      prev.initialized &&
+      prev.page === page &&
+      prev.pageSize === pageSize &&
+      prev.tab === tab &&
+      prev.searchText === searchText &&
+      prev.creatorFilter === creatorFilter &&
+      prev.sourceFilter === sourceFilter
+    ) {
+      return;
+    }
+    prevQueryRef.current = {
+      page,
+      pageSize,
+      tab,
+      searchText,
+      creatorFilter,
+      sourceFilter,
+      initialized: true,
+    };
+
     const timer = setTimeout(() => {
       void fetchTransactions(page, pageSize, tab, searchText, creatorFilter, sourceFilter);
     }, 250);

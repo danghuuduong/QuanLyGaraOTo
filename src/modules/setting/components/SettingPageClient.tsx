@@ -6,51 +6,24 @@ import {
   SaveOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppButton } from "@/components/common/AppButton";
 import { PERMISSION_MODULES, type PermissionAction } from "@/lib/permissions";
 
 type EditableRole = "moderator" | "staff";
 
-export function SettingPageClient() {
+interface SettingPageClientProps {
+  initialPermissions: Record<EditableRole, string[]>;
+}
+
+export function SettingPageClient({
+  initialPermissions,
+}: SettingPageClientProps) {
   const { message } = App.useApp();
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rolePermissions, setRolePermissions] = useState<
     Record<EditableRole, string[]>
-  >({
-    moderator: [],
-    staff: [],
-  });
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch("/api/settings", { cache: "no-store" });
-        const payload = (await res.json().catch(() => ({}))) as {
-          moderator?: string[];
-          staff?: string[];
-          message?: string;
-        };
-        if (!res.ok) {
-          if (active) message.error(payload.message || "Không thể tải cài đặt.");
-          return;
-        }
-        if (active) {
-          setRolePermissions({
-            moderator: payload.moderator ?? [],
-            staff: payload.staff ?? [],
-          });
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [message]);
+  >(initialPermissions);
 
   const togglePermission = async (
     role: EditableRole,
@@ -178,18 +151,12 @@ export function SettingPageClient() {
 
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <Spin />
+      <Spin spinning={saving}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {renderRoleTable("moderator", "Cấp 2 — Quản lý")}
+          {renderRoleTable("staff", "Cấp 3 — Nhân viên")}
         </div>
-      ) : (
-        <Spin spinning={saving}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {renderRoleTable("moderator", "Cấp 2 — Quản lý")}
-            {renderRoleTable("staff", "Cấp 3 — Nhân viên")}
-          </div>
-        </Spin>
-      )}
+      </Spin>
     </div>
   );
 }

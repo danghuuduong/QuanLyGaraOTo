@@ -99,7 +99,12 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
-  const isFirstRender = useRef(true);
+  const prevQueryRef = useRef({
+    page: initialData.page,
+    pageSize: initialData.pageSize,
+    statusFilter: "all" as StatusFilter,
+    searchText: "",
+  });
 
   const fetchRecords = useCallback(
     async (params: {
@@ -143,10 +148,17 @@ export function QuanLyBaiXeClient({ initialData }: QuanLyBaiXeClientProps) {
   }, []);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    const prev = prevQueryRef.current;
+    if (
+      prev.page === page &&
+      prev.pageSize === pageSize &&
+      prev.statusFilter === statusFilter &&
+      prev.searchText === searchText
+    ) {
       return;
     }
+    prevQueryRef.current = { page, pageSize, statusFilter, searchText };
+
     const timer = setTimeout(() => {
       void fetchRecords({
         nextPage: page,

@@ -11,7 +11,7 @@ import {
   TeamOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatCurrencyVND } from "@/lib/format";
 
 type PeriodType = "month" | "year" | "all";
@@ -59,8 +59,14 @@ function PercentBadge({
     </span>
   );
 }
+  
+interface OverviewPageClientProps {
+  initialData?: OverviewData | null;
+}
 
-export function OverviewPageClient() {
+export function OverviewPageClient({
+  initialData = null,
+}: OverviewPageClientProps) {
   const { message } = App.useApp();
 
   const currentDate = new Date();
@@ -73,8 +79,8 @@ export function OverviewPageClient() {
     currentDate.getFullYear()
   );
 
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<OverviewData | null>(null);
+  const [loading, setLoading] = useState(!initialData);
+  const [data, setData] = useState<OverviewData | null>(initialData);
 
   // Danh sách tháng
   const monthOptions = useMemo(
@@ -147,9 +153,28 @@ export function OverviewPageClient() {
     }
   }, [selectedMonth, selectedYear, message]);
 
+  const prevFilterRef = useRef({
+    selectedMonth: undefined as number | undefined,
+    selectedYear: currentDate.getFullYear() as number | undefined,
+    initialized: Boolean(initialData),
+  });
+
   useEffect(() => {
+    const prev = prevFilterRef.current;
+    if (
+      prev.initialized &&
+      prev.selectedMonth === selectedMonth &&
+      prev.selectedYear === selectedYear
+    ) {
+      return;
+    }
+    prevFilterRef.current = {
+      selectedMonth,
+      selectedYear,
+      initialized: true,
+    };
     void fetchOverview();
-  }, [fetchOverview]);
+  }, [selectedMonth, selectedYear, fetchOverview]);
 
   // Giá trị lớn nhất của biểu đồ
   const maxChartVal = useMemo(() => {

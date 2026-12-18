@@ -98,7 +98,7 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   // Khóa đồng bộ để tránh click liên tục trước khi React cập nhật state.
   const savingCellRef = useRef(false);
 
-  const isFirstRender = useRef(true);
+  const prevQueryRef = useRef<unknown>(null);
 
   const selectedMonth = `${year}-${pad(month)}`;
 
@@ -197,10 +197,14 @@ export function EmployeePageClient({ initialData }: EmployeePageClientProps) {
   );
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
+    if (prevQueryRef.current === null) {
+      prevQueryRef.current = reload;
       return;
     }
+    if (prevQueryRef.current === reload) {
+      return;
+    }
+    prevQueryRef.current = reload;
 
     const timer = setTimeout(() => {
       void reload();
